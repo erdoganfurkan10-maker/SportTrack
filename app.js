@@ -49,9 +49,17 @@ function showTab(name) {
   if (name === "kayit") renderForm();
   if (name === "bugun") renderToday();
   store.set("st_tab", name);
-  document.querySelector("main").scrollTop = 0;
+  window.scrollTo(0, 0); showNav();
 }
-$("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showTab(b.dataset.tab); });
+$("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.id === "nub") { showNav(); return; } showTab(b.dataset.tab); });
+// Menü: aşağı kaydırınca sola çekilir (ucu görünür), yukarı kaydırınca, en üst/en altta ya da uca dokununca geri gelir
+const nav = $("tabs"); let lastY = window.scrollY;
+function showNav() { nav.classList.remove("away"); }
+window.addEventListener("scroll", () => {
+  const y = window.scrollY, dy = y - lastY, atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 4;
+  if (y < 40 || atEnd || dy < -6) showNav(); else if (dy > 6) nav.classList.add("away");
+  if (Math.abs(dy) > 6) lastY = y;
+}, { passive: true });
 
 // ---------- BUGÜN ----------
 function typeLabel(t) {
