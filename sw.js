@@ -1,10 +1,11 @@
 // SportTrack service worker — uygulama dosyalarını önbellekte tutar, internetsiz açılışı sağlar.
 // Yeni sürüm yayınlarken CACHE adını değiştir: telefon "Yeni sürüm hazır" bildirimi gösterir.
-const CACHE = "sporttrack-v3";
+const CACHE = "sporttrack-v4";
 const SHELL = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png",
   "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"];
 
 self.addEventListener("install", e => {
+  self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
 });
 self.addEventListener("activate", e => {
@@ -21,6 +22,11 @@ self.addEventListener("fetch", e => {
       .catch(() => caches.match(e.request)));
     return;
   }
-  // Uygulama dosyaları: önce önbellek (yeni sürüm sw.js değişince gelir)
+  // Uygulama dosyaları: önce ağ (güncellemeler her açılışta gelir), internet yoksa önbellek
+  if (url.origin === self.location.origin) {
+    e.respondWith(fetch(e.request, { cache: "no-cache" }).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; })
+      .catch(() => caches.match(e.request, { ignoreSearch: true })));
+    return;
+  }
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));
 });

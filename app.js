@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "1.1.0";
+const VERSION = "1.3";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -284,6 +284,7 @@ if ("serviceWorker" in navigator) {
 }
 
 // ---------- Başlat ----------
+$("version").textContent = "SportTrack sürüm " + VERSION;
 const lastTab = store.get("st_tab", "bugun");
 showTab(lastTab === "kosu" ? "kayit" : lastTab);
 }
