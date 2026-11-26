@@ -56,7 +56,7 @@
 
   <!-- KAYIT -->
   <section class="view" id="v-kayit" hidden>
-    <h2>Yeni kayıt</h2>
+    <h2>Ekle</h2>
     <div class="step">
       <div class="q">Hangi gün?</div>
       <div class="chips" id="dayChips">
@@ -101,12 +101,25 @@
         <button class="opt" data-v="Interval" aria-pressed="false">Interval</button>
         <button class="opt" data-v="Tempo" aria-pressed="false">Tempo</button>
       </div>
-      <div class="runfrom" id="runFrom"></div>
-      <div class="num">
-        <label class="box">Mesafe (km)<input id="kmIn" type="number" inputmode="decimal" step="0.01" min="0" placeholder="5,00"></label>
-        <label class="box">Süre (dk:sn)<input id="timeIn" inputmode="numeric" placeholder="32:00"></label>
+      <div class="q">Rotayı çiz <span class="muted">haritaya dokunarak nokta koy</span></div>
+      <div id="map"></div>
+      <div class="row">
+        <button class="opt" id="rUndo">Geri al</button>
+        <button class="opt" id="rLoop">Başa dön</button>
+        <button class="opt" id="rClear">Temizle</button>
       </div>
-      <p class="muted">Pace: <b id="paceVal">–</b> dk/km · Mesafeyi en doğru Koşu sekmesinde rotayı çizerek alırsın.</p>
+      <div class="q">Süre</div>
+      <div class="time">
+        <label class="box">Saat<select id="tH"></select></label>
+        <label class="box">Dakika<select id="tM"></select></label>
+        <label class="box">Saniye<select id="tS"></select></label>
+      </div>
+      <div class="stats three">
+        <div class="stat main"><span class="stat-l">Mesafe</span><span class="stat-v" id="rDist">0,00</span><span class="stat-u">km</span></div>
+        <div class="stat"><span class="stat-l">Pace</span><span class="stat-v" id="rPace">–</span><span class="stat-u">dk/km</span></div>
+        <div class="stat"><span class="stat-l">Kalori</span><span class="stat-v" id="rKcal">–</span><span class="stat-u">kcal</span></div>
+      </div>
+      <label class="box kg">Kilo (kg)<input id="rKg" type="number" inputmode="decimal" value="83"></label>
     </div>
     <div class="step" id="noteStep" hidden>
       <div class="q">Kısa not <span class="muted">isteğe bağlı</span></div>
@@ -114,29 +127,6 @@
     </div>
     <button class="btn" id="save" disabled>Kaydet</button>
     <p class="status" id="status" role="status"></p>
-  </section>
-
-  <!-- KOŞU -->
-  <section class="view view-map" id="v-kosu" hidden>
-    <div id="map"></div>
-    <div class="map-panel">
-      <div class="stats three">
-        <div class="stat main"><span class="stat-l">Mesafe</span><span class="stat-v" id="rDist">0,00</span><span class="stat-u">km</span></div>
-        <div class="stat"><span class="stat-l">Pace</span><span class="stat-v" id="rPace">–</span><span class="stat-u">dk/km</span></div>
-        <div class="stat"><span class="stat-l">Kalori</span><span class="stat-v" id="rKcal">–</span><span class="stat-u">kcal</span></div>
-      </div>
-      <div class="row">
-        <button class="opt" id="rUndo">Geri al</button>
-        <button class="opt" id="rLoop">Başa dön</button>
-        <button class="opt" id="rClear">Temizle</button>
-      </div>
-      <div class="num">
-        <label class="box">Süre (sa:dk:sn)<input id="rTime" inputmode="numeric" placeholder="1:07:30"></label>
-        <label class="box">Kilo (kg)<input id="rKg" type="number" inputmode="decimal" value="83"></label>
-      </div>
-      <button class="btn" id="rToLog" disabled>Kayda aktar</button>
-      <p class="muted small">Haritaya dokunarak nokta koy, dönüşlerde sık koy. Kalori ≈ kg × km.</p>
-    </div>
   </section>
 
   <!-- GYM -->
@@ -148,8 +138,7 @@
 
 <nav class="tabs" id="tabs">
   <button data-tab="bugun" aria-current="page">Bugün</button>
-  <button data-tab="kayit">Kayıt</button>
-  <button data-tab="kosu">Koşu</button>
+  <button data-tab="kayit">Ekle</button>
   <button data-tab="gym">Gym</button>
 </nav>
 

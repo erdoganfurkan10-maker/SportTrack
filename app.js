@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -40,16 +40,16 @@ function fmtPace(secPerKm) {
 const fmtKm = km => (Math.round(km * 100) / 100).toFixed(2).replace(".", ",");
 
 // ---------- Sekmeler ----------
-const views = { bugun: $("v-bugun"), kayit: $("v-kayit"), kosu: $("v-kosu"), gym: $("v-gym") };
+const views = { bugun: $("v-bugun"), kayit: $("v-kayit"), gym: $("v-gym") };
 let map = null;
 function showTab(name) {
   if (!views[name]) name = "bugun";
   Object.entries(views).forEach(([k, el]) => el.hidden = k !== name);
   document.querySelectorAll("#tabs button").forEach(b => { if (b.dataset.tab === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-  if (name === "kosu") initMap();
+  if (name === "kayit") renderForm();
   if (name === "bugun") renderToday();
   store.set("st_tab", name);
-  window.scrollTo(0, 0);
+  document.querySelector("main").scrollTop = 0;
 }
 $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showTab(b.dataset.tab); });
 
@@ -63,7 +63,7 @@ function summary(e) {
   const p = [];
   if (e.program) p.push(e.program);
   if (e.runType) p.push(e.runType + (e.quality ? " (" + e.quality + ")" : ""));
-  if (e.km) p.push(fmtKm(e.km) + " km" + (e.seconds ? ", " + fmtDur(e.seconds) + ", " + fmtPace(e.seconds / e.km) + "/km" : ""));
+  if (e.km) p.push(fmtKm(e.km) + " km" + (e.seconds ? ", " + fmtDur(e.seconds) + ", " + fmtPace(e.paceSec || e.seconds / e.km) + "/km" : "") + (e.kcal ? ", " + e.kcal + " kcal" : ""));
   if (e.extra && e.extra !== "Yok") p.push(e.extra);
   if (e.note) p.push("“" + e.note + "”");
   return p.join(" · ") || "Dinlenme";
@@ -86,7 +86,7 @@ function renderToday() {
     if (types.has("gym") || types.has("kosu")) {
       const g = types.has("gym"), k = types.has("kosu");
       if (g) gym++; if (k) run++;
-      list.forEach(e => { if (e.km) { km += e.km; if (e.seconds) { sec += e.seconds; kmTimed += e.km; } } });
+      list.forEach(e => { if (e.km) { km += e.km; if (e.seconds) { sec += e.seconds; kmTimed += e.paceSec ? e.seconds / e.paceSec : e.km; } } });
       mark = g && k ? "G+K" : g ? "Gym" : "Koşu"; cls += " done";
     } else if (types.has("dinlenme")) mark = "Din.";
     else if (iso > today) cls += " future";
@@ -97,7 +97,7 @@ function renderToday() {
   $("wKm").textContent = (Math.round(km * 10) / 10).toString().replace(".", ",");
   $("wPace").textContent = kmTimed ? fmtPace(sec / kmTimed) : "–";
   const sorted = entries.slice().sort((x, y) => y.date.localeCompare(x.date) || y.savedAt.localeCompare(x.savedAt)).slice(0, 15);
-  $("list").innerHTML = sorted.length ? "" : `<li class="empty">Henüz kayıt yok. Kayıt sekmesinden ilkini ekle.</li>`;
+  $("list").innerHTML = sorted.length ? "" : `<li class="empty">Henüz kayıt yok. Ekle sekmesinden ilkini ekle.</li>`;
   sorted.forEach(e => {
     const li = document.createElement("li");
     const box = document.createElement("div");
@@ -115,15 +115,15 @@ function renderToday() {
   $("topSub").textContent = todays ? "Bugün: " + typeLabel([...new Set(todays.flatMap(e => e.types))]) : "Bugün kayıt yok";
 }
 
-// ---------- KAYIT ----------
-const S = { day: 0, customDate: null, types: new Set(), program: null, extra: "Yok", runType: null, quality: null, route: null };
+// ---------- EKLE ----------
+const S = { day: 0, customDate: null, types: new Set(), program: null, extra: "Yok", runType: null, quality: null };
 function press(group, btn) { group.querySelectorAll(".opt").forEach(b => b.setAttribute("aria-pressed", b === btn ? "true" : "false")); }
 function chosenDate() { return S.day === "custom" ? S.customDate : ist(S.day); }
 
 $("dayChips").addEventListener("click", e => {
   const b = e.target.closest(".opt"); if (!b) return;
   S.day = b.dataset.day === "custom" ? "custom" : +b.dataset.day; press($("dayChips"), b);
-  if (S.day === "custom") { $("customDate").max = ist(0); }
+  if (S.day === "custom") $("customDate").max = ist(0);
   renderForm();
 });
 $("customDate").addEventListener("input", () => { const v = $("customDate").value; S.customDate = v && v <= ist(0) ? v : null; renderForm(); });
@@ -136,14 +136,25 @@ $("typeGrid").addEventListener("click", e => {
 document.querySelectorAll("[data-group]").forEach(g => g.addEventListener("click", e => {
   const b = e.target.closest(".opt"); if (!b) return; S[g.dataset.group] = b.dataset.v; press(g, b); renderForm();
 }));
-["kmIn", "timeIn"].forEach(id => $(id).addEventListener("input", renderForm));
 
-function formKm() { return parseFloat(String($("kmIn").value).replace(",", ".")) || 0; }
+// Süre seçiciler (iOS'ta kaydırmalı tekerlek olarak açılır)
+function fillSelect(id, max, suffix) {
+  $(id).innerHTML = Array.from({ length: max + 1 }, (_, i) => `<option value="${i}">${id === "tH" ? i : pad(i)}${suffix}</option>`).join("");
+}
+fillSelect("tH", 9, " sa"); fillSelect("tM", 59, " dk"); fillSelect("tS", 59, " sn");
+const pickerSeconds = () => (+$("tH").value) * 3600 + (+$("tM").value) * 60 + (+$("tS").value);
+function resetPickers() { $("tH").value = "0"; $("tM").value = "0"; $("tS").value = "0"; }
+["tH", "tM", "tS"].forEach(id => $(id).addEventListener("change", renderForm));
+$("rKg").addEventListener("input", () => { store.set("st_kg", $("rKg").value); renderForm(); });
+
 function valid() {
   if (S.day === "custom" && !S.customDate) return false;
   if (!S.types.size) return false;
   if (S.types.has("gym") && !S.program) return false;
-  if (S.types.has("kosu")) { if (!S.runType) return false; if (S.runType === "Kalite" && !S.quality) return false; if (!(formKm() > 0)) return false; }
+  if (S.types.has("kosu")) {
+    if (!S.runType) return false; if (S.runType === "Kalite" && !S.quality) return false;
+    if (!(routeMeters() > 0) || !(pickerSeconds() > 0)) return false;
+  }
   return true;
 }
 function renderForm() {
@@ -154,9 +165,8 @@ function renderForm() {
   $("runStep").hidden = !S.types.has("kosu");
   $("qualStep").hidden = S.runType !== "Kalite";
   $("noteStep").hidden = !S.types.size;
-  const km = formKm(), sec = parseTime($("timeIn").value);
-  $("paceVal").textContent = km > 0 && sec > 0 ? fmtPace(sec / km) : "–";
-  $("runFrom").textContent = S.route ? `Haritadan geldi: ${fmtKm(S.route.km)} km çizilen rota` : "";
+  if (!$("runStep").hidden && !$("v-kayit").hidden) initMap();
+  calcRoute();
   $("save").disabled = !valid();
 }
 $("save").onclick = () => {
@@ -165,32 +175,34 @@ $("save").onclick = () => {
   const e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: chosenDate(), types: t, note: $("note").value.trim(), savedAt: new Date().toISOString() };
   if (t.includes("gym")) { e.program = S.program; e.extra = S.extra; }
   if (t.includes("kosu")) {
+    const km = routeMeters() / 1000, kg = parseFloat($("rKg").value) || 0;
     e.runType = S.runType; e.quality = S.runType === "Kalite" ? S.quality : null;
-    e.km = Math.round(formKm() * 100) / 100; e.seconds = parseTime($("timeIn").value) || null;
-    if (S.route) e.route = S.route.pts;
+    e.km = Math.round(km * 100) / 100; e.seconds = pickerSeconds();
+    e.kcal = kg > 0 ? Math.round(kg * km) : null; e.paceSec = Math.round(e.seconds / km);
+    e.route = pts.map(p => [+p.lat.toFixed(6), +p.lng.toFixed(6)]);
   }
   entries.push(e);
   const ok = saveEntries();
   $("status").className = "status" + (ok ? "" : " err");
   $("status").textContent = ok ? trDate(e.date) + " kaydedildi." : "Kaydedilemedi: depolama dolu ya da kapalı.";
   if (ok) {
+    if (t.includes("kosu")) { pts = []; drawRoute(); }
     resetForm();
-    if (S.fromMap) { clearRoute(); S.fromMap = false; }
     setTimeout(() => { $("status").textContent = ""; showTab("bugun"); }, 900);
   }
 };
 function resetForm() {
-  S.types = new Set(); S.program = null; S.extra = "Yok"; S.runType = null; S.quality = null; S.route = null;
+  S.types = new Set(); S.program = null; S.extra = "Yok"; S.runType = null; S.quality = null;
   document.querySelectorAll("[data-group] .opt").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === "Yok" ? "true" : "false"));
-  $("kmIn").value = ""; $("timeIn").value = ""; $("note").value = "";
+  $("note").value = ""; resetPickers();
   renderForm();
 }
 
-// ---------- KOŞU (rota çizimi) ----------
+// ---------- Rota çizimi (Ekle > Koşu) ----------
 let pts = store.get("st_route", []).map(p => L.latLng(p[0], p[1]));
 let line, marks;
 function initMap() {
-  if (map) { setTimeout(() => map.invalidateSize(), 50); return; }
+  if (map) { setTimeout(() => map.invalidateSize(), 60); return; }
   map = L.map("map", { zoomControl: true }).setView([39.8913, 32.7830], 15);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
   line = L.polyline([], { color: "#1c1512", weight: 5, opacity: .9 }).addTo(map);
@@ -198,9 +210,9 @@ function initMap() {
   map.on("click", e => { pts.push(e.latlng); drawRoute(); });
   if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [30, 30] });
   drawRoute();
-  setTimeout(() => map.invalidateSize(), 50);
+  setTimeout(() => map.invalidateSize(), 60);
 }
-const routeMeters = () => { let d = 0; for (let i = 1; i < pts.length; i++) d += pts[i - 1].distanceTo(pts[i]); return d; };
+function routeMeters() { let d = 0; for (let i = 1; i < pts.length; i++) d += pts[i - 1].distanceTo(pts[i]); return d; }
 function drawRoute() {
   if (line) {
     line.setLatLngs(pts); marks.clearLayers();
@@ -211,32 +223,21 @@ function drawRoute() {
   }
   store.set("st_route", pts.map(p => [p.lat, p.lng]));
   calcRoute();
+  $("save").disabled = !valid();
 }
 function calcRoute() {
-  const km = routeMeters() / 1000, sec = parseTime($("rTime").value), kg = parseFloat($("rKg").value) || 0;
+  const km = routeMeters() / 1000, sec = pickerSeconds(), kg = parseFloat($("rKg").value) || 0;
   $("rDist").textContent = fmtKm(km);
   $("rPace").textContent = km > 0 && sec > 0 ? fmtPace(sec / km) : "–";
   $("rKcal").textContent = km > 0 && kg > 0 ? Math.round(kg * km) : "–";
   $("rUndo").disabled = $("rClear").disabled = !pts.length; $("rLoop").disabled = pts.length < 2;
-  $("rToLog").disabled = !(km > 0);
-  store.set("st_kg", $("rKg").value);
 }
-function clearRoute() { pts = []; $("rTime").value = ""; drawRoute(); }
 $("rUndo").onclick = () => { pts.pop(); drawRoute(); };
 $("rLoop").onclick = () => { if (pts.length > 1) { pts.push(pts[0]); drawRoute(); } };
 $("rClear").onclick = () => {
   const b = $("rClear");
-  if (b.dataset.armed) { clearRoute(); delete b.dataset.armed; b.textContent = "Temizle"; }
+  if (b.dataset.armed) { pts = []; drawRoute(); delete b.dataset.armed; b.textContent = "Temizle"; }
   else { b.dataset.armed = "1"; b.textContent = "Emin misin?"; setTimeout(() => { delete b.dataset.armed; b.textContent = "Temizle"; }, 3000); }
-};
-$("rTime").oninput = calcRoute; $("rKg").oninput = calcRoute;
-$("rToLog").onclick = () => {
-  const km = Math.round(routeMeters() / 10) / 100; if (!(km > 0)) return;
-  S.types.delete("dinlenme"); S.types.add("kosu");
-  S.route = { km, pts: pts.map(p => [+p.lat.toFixed(6), +p.lng.toFixed(6)]) }; S.fromMap = true;
-  $("kmIn").value = km.toFixed(2);
-  const sec = parseTime($("rTime").value); $("timeIn").value = sec ? fmtDur(sec) : "";
-  renderForm(); showTab("kayit");
 };
 const savedKg = store.get("st_kg", null); if (savedKg) $("rKg").value = savedKg;
 
@@ -275,6 +276,6 @@ if ("serviceWorker" in navigator) {
 }
 
 // ---------- Başlat ----------
-renderForm();
-showTab(store.get("st_tab", "bugun"));
+const lastTab = store.get("st_tab", "bugun");
+showTab(lastTab === "kosu" ? "kayit" : lastTab);
 }
