@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "1.3";
+const VERSION = "1.4";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
