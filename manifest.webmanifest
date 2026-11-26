@@ -1,0 +1,17 @@
+{
+  "name": "SportTrack®",
+  "short_name": "SportTrack",
+  "description": "Erdo'nun kişisel spor takibi: kayıt, koşu rotası, gym.",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#d98a64",
+  "theme_color": "#d98a64",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

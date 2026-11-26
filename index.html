@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SportTrack">
+<meta name="theme-color" content="#d98a64">
+<title>SportTrack®</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>SportTrack<span class="reg">®</span></h1>
+  <span class="top-sub" id="topSub"></span>
+</header>
+
+<main>
+  <!-- BUGÜN -->
+  <section class="view" id="v-bugun">
+    <div class="week-head">
+      <h2>Bu hafta</h2>
+      <p class="muted" id="weekRange"></p>
+    </div>
+    <ol class="days" id="weekDays"></ol>
+    <div class="stats">
+      <div class="stat"><span class="stat-l">Gym</span><span class="stat-v" id="wGym">0</span><span class="stat-u">gün</span></div>
+      <div class="stat"><span class="stat-l">Koşu</span><span class="stat-v" id="wRun">0</span><span class="stat-u">gün</span></div>
+      <div class="stat"><span class="stat-l">Mesafe</span><span class="stat-v" id="wKm">0</span><span class="stat-u">km</span></div>
+      <div class="stat"><span class="stat-l">Ort. pace</span><span class="stat-v" id="wPace">–</span><span class="stat-u">dk/km</span></div>
+    </div>
+    <hr class="rule">
+    <h2>Son kayıtlar</h2>
+    <ul class="hist" id="list"></ul>
+    <hr class="rule">
+    <details class="backup">
+      <summary>Yedek</summary>
+      <p class="muted">Veriler sadece bu telefonda duruyor. Haftada bir yedeği kopyalayıp Notlar'a yapıştır.</p>
+      <div class="row">
+        <button class="opt" id="bkCopy">Yedeği kopyala</button>
+        <button class="opt" id="bkShow">Yedeği yükle</button>
+      </div>
+      <div id="bkBox" hidden>
+        <textarea id="bkText" placeholder="Yedek metnini buraya yapıştır"></textarea>
+        <button class="btn" id="bkLoad">Yedeği geri yükle</button>
+      </div>
+      <p class="status" id="bkStatus" role="status"></p>
+    </details>
+  </section>
+
+  <!-- KAYIT -->
+  <section class="view" id="v-kayit" hidden>
+    <h2>Yeni kayıt</h2>
+    <div class="step">
+      <div class="q">Hangi gün?</div>
+      <div class="chips" id="dayChips">
+        <button class="opt" data-day="0" aria-pressed="true">Bugün</button>
+        <button class="opt" data-day="1" aria-pressed="false">Dün</button>
+        <button class="opt" data-day="custom" aria-pressed="false">Tarih seç</button>
+      </div>
+      <input type="date" id="customDate" hidden>
+    </div>
+    <div class="step">
+      <div class="q" id="typeQ">Bugün ne spor yaptın?</div>
+      <div class="grid" id="typeGrid">
+        <button class="opt" data-v="gym" aria-pressed="false">Gym</button>
+        <button class="opt" data-v="kosu" aria-pressed="false">Koşu</button>
+        <button class="opt" data-v="dinlenme" aria-pressed="false">Dinlenme günü</button>
+      </div>
+    </div>
+    <div class="step" id="gymStep" hidden>
+      <div class="q">Hangi program?</div>
+      <div class="grid" data-group="program">
+        <button class="opt" data-v="A günü" aria-pressed="false">A günü</button>
+        <button class="opt" data-v="B günü" aria-pressed="false">B günü</button>
+      </div>
+      <div class="q">Ekstra bir şey var mı?</div>
+      <div class="grid" data-group="extra">
+        <button class="opt" data-v="Yok" aria-pressed="true">Yok</button>
+        <button class="opt" data-v="Ekstra hareket yaptım" aria-pressed="false">Ekstra hareket yaptım</button>
+        <button class="opt" data-v="Bir hareketi atladım" aria-pressed="false">Bir hareketi atladım</button>
+        <button class="opt" data-v="Ağrı ya da sorun oldu" aria-pressed="false">Ağrı ya da sorun oldu</button>
+      </div>
+    </div>
+    <div class="step" id="runStep" hidden>
+      <div class="q">Nasıl bir koşuydu?</div>
+      <div class="grid" data-group="runType">
+        <button class="opt" data-v="Kolay" aria-pressed="false">Kolay<small>6:00–6:45</small></button>
+        <button class="opt" data-v="Uzun / ego" aria-pressed="false">Uzun / ego<small>7:00–8:00</small></button>
+        <button class="opt" data-v="Kalite" aria-pressed="false">Kalite<small>yokuş / interval / tempo</small></button>
+        <button class="opt" data-v="Diğer" aria-pressed="false">Diğer</button>
+      </div>
+      <div class="chips" id="qualStep" data-group="quality" hidden>
+        <button class="opt" data-v="Yokuş" aria-pressed="false">Yokuş</button>
+        <button class="opt" data-v="Interval" aria-pressed="false">Interval</button>
+        <button class="opt" data-v="Tempo" aria-pressed="false">Tempo</button>
+      </div>
+      <div class="runfrom" id="runFrom"></div>
+      <div class="num">
+        <label class="box">Mesafe (km)<input id="kmIn" type="number" inputmode="decimal" step="0.01" min="0" placeholder="5,00"></label>
+        <label class="box">Süre (dk:sn)<input id="timeIn" inputmode="numeric" placeholder="32:00"></label>
+      </div>
+      <p class="muted">Pace: <b id="paceVal">–</b> dk/km · Mesafeyi en doğru Koşu sekmesinde rotayı çizerek alırsın.</p>
+    </div>
+    <div class="step" id="noteStep" hidden>
+      <div class="q">Kısa not <span class="muted">isteğe bağlı</span></div>
+      <textarea id="note" placeholder="Örn. sağ diz biraz ağrıdı"></textarea>
+    </div>
+    <button class="btn" id="save" disabled>Kaydet</button>
+    <p class="status" id="status" role="status"></p>
+  </section>
+
+  <!-- KOŞU -->
+  <section class="view view-map" id="v-kosu" hidden>
+    <div id="map"></div>
+    <div class="map-panel">
+      <div class="stats three">
+        <div class="stat main"><span class="stat-l">Mesafe</span><span class="stat-v" id="rDist">0,00</span><span class="stat-u">km</span></div>
+        <div class="stat"><span class="stat-l">Pace</span><span class="stat-v" id="rPace">–</span><span class="stat-u">dk/km</span></div>
+        <div class="stat"><span class="stat-l">Kalori</span><span class="stat-v" id="rKcal">–</span><span class="stat-u">kcal</span></div>
+      </div>
+      <div class="row">
+        <button class="opt" id="rUndo">Geri al</button>
+        <button class="opt" id="rLoop">Başa dön</button>
+        <button class="opt" id="rClear">Temizle</button>
+      </div>
+      <div class="num">
+        <label class="box">Süre (sa:dk:sn)<input id="rTime" inputmode="numeric" placeholder="1:07:30"></label>
+        <label class="box">Kilo (kg)<input id="rKg" type="number" inputmode="decimal" value="83"></label>
+      </div>
+      <button class="btn" id="rToLog" disabled>Kayda aktar</button>
+      <p class="muted small">Haritaya dokunarak nokta koy, dönüşlerde sık koy. Kalori ≈ kg × km.</p>
+    </div>
+  </section>
+
+  <!-- GYM -->
+  <section class="view" id="v-gym" hidden>
+    <h2>Gym</h2>
+    <p class="muted">Bu bölüm 3. aşamada gelecek: A/B programı, hareketler, set ve ağırlık takibi.</p>
+  </section>
+</main>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="bugun" aria-current="page">Bugün</button>
+  <button data-tab="kayit">Kayıt</button>
+  <button data-tab="kosu">Koşu</button>
+  <button data-tab="gym">Gym</button>
+</nav>
+
+<div class="toast" id="updateToast" hidden>
+  <span>Yeni sürüm hazır</span><button id="updateBtn">Yenile</button>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

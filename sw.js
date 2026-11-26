@@ -1,0 +1,26 @@
+// SportTrack service worker — uygulama dosyalarını önbellekte tutar, internetsiz açılışı sağlar.
+// Yeni sürüm yayınlarken CACHE adını değiştir: telefon "Yeni sürüm hazır" bildirimi gösterir.
+const CACHE = "sporttrack-v1";
+const SHELL = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png",
+  "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"];
+
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
+});
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && !k.endsWith("-tiles")).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener("message", e => { if (e.data === "skip") self.skipWaiting(); });
+
+self.addEventListener("fetch", e => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== "GET") return;
+  // Harita karoları: önce ağ, olmazsa önbellek (gezilen bölgeler internetsiz de görünür)
+  if (url.hostname.endsWith("tile.openstreetmap.org")) {
+    e.respondWith(fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE + "-tiles").then(c => c.put(e.request, copy)); return r; })
+      .catch(() => caches.match(e.request)));
+    return;
+  }
+  // Uygulama dosyaları: önce önbellek (yeni sürüm sw.js değişince gelir)
+  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));
+});
