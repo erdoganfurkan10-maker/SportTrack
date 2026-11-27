@@ -163,3 +163,7 @@ textarea{border:var(--edge) solid var(--line);border-radius:var(--r);padding:8px
 #gymMsg:empty{display:none}
 #gymRoot>.grid{margin-top:10px}
 .del-s{display:block;margin:0 auto 4px;color:var(--warn)}
+
+/* Çift dokunma ile sayfa yakınlaşmasın (harita kendi yakınlaştırmasını kullanır) */
+html,body,button,.opt,.btn,input,select,textarea,summary,a,label{touch-action:manipulation}
+#map{touch-action:none}

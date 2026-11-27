@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "1.6";
+const VERSION = "1.7";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -290,6 +290,9 @@ window.ST = {
   removeGymEntry(sid) { const n = entries.length; entries = entries.filter(x => x.gymSession !== sid); if (entries.length !== n) { saveEntries(); renderToday(); } },
   addEntry(e) { entries.push(Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), savedAt: new Date().toISOString() }, e)); saveEntries(); renderToday(); }
 };
+
+// iOS: sayfa çapında iki parmak / çift dokunma yakınlaştırmasını engelle (harita hariç)
+["gesturestart", "gesturechange"].forEach(t => document.addEventListener(t, e => { if (!e.target.closest || !e.target.closest("#map")) e.preventDefault(); }, { passive: false }));
 
 // ---------- Başlat ----------
 $("version").textContent = "SportTrack sürüm " + VERSION;
