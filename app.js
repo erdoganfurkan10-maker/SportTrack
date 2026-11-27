@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "1.5";
+const VERSION = "1.6";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -115,7 +115,7 @@ function renderToday() {
     box.append(d, t);
     const del = document.createElement("button"); del.className = "del"; del.textContent = "Sil";
     del.onclick = () => {
-      if (del.dataset.armed) { entries = entries.filter(x => x.id !== e.id); saveEntries(); renderToday(); }
+      if (del.dataset.armed) { entries = entries.filter(x => x.id !== e.id); saveEntries(); if (e.gymSession && window.STGym) window.STGym.removeSession(e.gymSession); renderToday(); }
       else { del.dataset.armed = "1"; del.textContent = "Emin misin?"; setTimeout(() => { delete del.dataset.armed; del.textContent = "Sil"; }, 3000); }
     };
     li.append(box, del); $("list").append(li);
@@ -287,6 +287,7 @@ if ("serviceWorker" in navigator) {
 // Gym modülünün kullandığı ortak fonksiyonlar
 window.ST = {
   ist,
+  removeGymEntry(sid) { const n = entries.length; entries = entries.filter(x => x.gymSession !== sid); if (entries.length !== n) { saveEntries(); renderToday(); } },
   addEntry(e) { entries.push(Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), savedAt: new Date().toISOString() }, e)); saveEntries(); renderToday(); }
 };
 

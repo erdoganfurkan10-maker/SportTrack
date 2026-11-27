@@ -217,10 +217,23 @@ function renderHistory() {
       return `<tr><td>${i.name}</td><td>${setsSummary(e.sets, e.unit || i.unit)}</td></tr>`; }).join("");
     return `<details class="hist-s"><summary><b>${sessionTitle(s)}</b><span>${s.exercises.length} hareket</span></summary>
       <table><thead><tr><th>Hareket</th><th>Ağırlık · tekrar×set</th></tr></thead><tbody>${rows}</tbody></table>
-      ${s.note ? `<p class="muted small">“${esc(s.note)}”</p>` : ""}</details>`;
+      ${s.note ? `<p class="muted small">“${esc(s.note)}”</p>` : ""}
+      <button class="linkbtn del-s" data-del="${s.id}">Bu antrenmanı sil</button></details>`;
   }).join("") : `<p class="muted">Henüz antrenman yok.</p>`;
+  $("gymHist").querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+    if (!b.dataset.armed) {
+      b.dataset.armed = "1"; b.textContent = "Emin misin? Tekrar dokun, geri alınamaz";
+      setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = "Bu antrenmanı sil"; } }, 3000); return;
+    }
+    removeSession(b.dataset.del);
+  });
+}
+function removeSession(id) {
+  sessions = sessions.filter(s => s.id !== id); saveSessions();
+  window.ST.removeGymEntry(id);
+  render();
 }
 
-window.STGym = { render };
+window.STGym = { render, removeSession(id) { sessions = sessions.filter(s => s.id !== id); saveSessions(); render(); } };
 render();
 }
