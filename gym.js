@@ -87,7 +87,7 @@ function setsSummary(sets, unit) {
   return sets.map(s => `${fmtW(s.w, unit)}×${s.r}`).join(", ");
 }
 function sessionTitle(s) {
-  if (s.label) return s.label;
+  if (s.seeded || !s.date) return PROGRAMS[s.prog].name;
   const [y, m, d] = s.date.split("-"); return `${PROGRAMS[s.prog].name} · ${d}.${m}.${y}`;
 }
 
@@ -155,8 +155,8 @@ function liftHTML(i) {
   const e = cur.exercises[i.id], last = lastFor(i.id), u = unitOf(i);
   return `<section class="ex row-ex lift${e.done ? " on" : ""}" data-ex="${i.id}">
     <div class="ex-main">
-      <div class="ex-top"><div><b>${i.name}</b>${i.ss ? `<span class="ss">${i.ss}</span>` : ""}<small>${i.target}</small></div>
-        <button class="unit" data-unit="${i.id}" aria-label="Birimi değiştir">${u}</button></div>
+      <div class="ex-top"><b>${i.name}</b><small>${i.target.split(" · ")[0]}</small></div>
+      <button class="unit" data-unit="${i.id}" aria-label="Birimi değiştir">${u}</button>
       <p class="last">Geçen sefer: <b>${last ? setsSummary(last.sets, last.unit || u) : "kayıt yok"}</b></p>
       <div class="steps">
         ${stepHTML(i.id, "w", e.w === "" ? "–" : String(e.w).replace(".", ","), u, "Ağırlık")}
@@ -177,6 +177,8 @@ function setRail(pulse) {
   const rail = $("gymRail"); if (!rail) return; ensureCur();
   const active = !!cur && !$("v-gym").hidden;
   rail.hidden = !active; if (!active) return;
+  const top = document.querySelector(".top");
+  rail.style.top = (top ? top.getBoundingClientRect().bottom : 0) + 16 + "px";
   const pr = progress();
   rail.firstElementChild.style.height = (pr.total ? pr.done / pr.total * 100 : 0) + "%";
   if (pulse) { rail.classList.remove("pulse"); void rail.offsetWidth; rail.classList.add("pulse"); clearTimeout(setRail.t); setRail.t = setTimeout(() => rail.classList.remove("pulse"), 700); }
