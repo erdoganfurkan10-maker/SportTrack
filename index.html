@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <header class="top">
@@ -57,7 +57,7 @@
 
   <!-- KAYIT -->
   <section class="view" id="v-kayit" hidden>
-    <h2>Ekle</h2>
+    <h2>Koşu ekle</h2>
     <div class="step">
       <div class="q">Hangi gün?</div>
       <div class="chips" id="dayChips">
@@ -67,29 +67,7 @@
       </div>
       <input type="date" id="customDate" hidden>
     </div>
-    <div class="step">
-      <div class="q" id="typeQ">Bugün ne spor yaptın?</div>
-      <div class="grid" id="typeGrid">
-        <button class="opt" data-v="gym" aria-pressed="false">Gym</button>
-        <button class="opt" data-v="kosu" aria-pressed="false">Koşu</button>
-        <button class="opt" data-v="dinlenme" aria-pressed="false">Dinlenme günü</button>
-      </div>
-    </div>
-    <div class="step" id="gymStep" hidden>
-      <div class="q">Hangi program?</div>
-      <div class="grid" data-group="program">
-        <button class="opt" data-v="A günü" aria-pressed="false">A günü</button>
-        <button class="opt" data-v="B günü" aria-pressed="false">B günü</button>
-      </div>
-      <div class="q">Ekstra bir şey var mı?</div>
-      <div class="grid" data-group="extra">
-        <button class="opt" data-v="Yok" aria-pressed="true">Yok</button>
-        <button class="opt" data-v="Ekstra hareket yaptım" aria-pressed="false">Ekstra hareket yaptım</button>
-        <button class="opt" data-v="Bir hareketi atladım" aria-pressed="false">Bir hareketi atladım</button>
-        <button class="opt" data-v="Ağrı ya da sorun oldu" aria-pressed="false">Ağrı ya da sorun oldu</button>
-      </div>
-    </div>
-    <div class="step" id="runStep" hidden>
+    <div class="step" id="runStep">
       <div class="q">Nasıl bir koşuydu?</div>
       <div class="grid" data-group="runType">
         <button class="opt" data-v="Kolay" aria-pressed="false">Kolay<small>6:00–6:45</small></button>
@@ -122,7 +100,7 @@
       </div>
       <label class="box kg">Kilo (kg)<input id="rKg" type="number" inputmode="decimal" value="83"></label>
     </div>
-    <div class="step" id="noteStep" hidden>
+    <div class="step" id="noteStep">
       <div class="q">Kısa not <span class="muted">isteğe bağlı</span></div>
       <textarea id="note" placeholder="Örn. sağ diz biraz ağrıdı"></textarea>
     </div>
@@ -142,7 +120,7 @@
 
 <nav class="tabs" id="tabs">
   <button data-tab="bugun" aria-current="page">Bugün</button>
-  <button data-tab="kayit">Ekle</button>
+  <button data-tab="kayit">Koşu</button>
   <button data-tab="gym">Gym</button>
   <button class="nub" id="nub" aria-label="Menüyü göster">›</button>
 </nav>
@@ -154,7 +132,7 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="app.js?v=10"></script>
-<script src="gym.js?v=10"></script>
+<script src="app.js?v=11"></script>
+<script src="gym.js?v=11"></script>
 </body>
 </html>

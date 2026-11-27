@@ -229,7 +229,7 @@ function finish() {
   }
   const s = { id: cur.id, prog: cur.prog, date: cur.date, startedAt: cur.startedAt, finishedAt: new Date().toISOString(), checks: cur.checks, note: cur.note || "", exercises };
   sessions.push(s); saveSessions();
-  window.ST.addEntry({ date: cur.date, types: ["gym"], program: p.name, extra: "Yok", note: s.note, gymSession: s.id });
+  window.ST.addEntry({ date: cur.date, types: ["gym"], program: p.name, extra: "Yok", note: s.note, gymSession: s.id, gymCount: exercises.length });
   cur = null; saveCur(); render(); window.scrollTo(0, 0);
   $("gymMsg").textContent = `${p.name} kaydedildi · ${exercises.length} hareket`;
   setTimeout(() => { $("gymMsg").textContent = ""; }, 3000);

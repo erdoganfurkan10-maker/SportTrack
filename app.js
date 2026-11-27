@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "1.9";
+const VERSION = "2.0";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -71,7 +71,7 @@ function typeLabel(t) {
 }
 function summary(e) {
   const p = [];
-  if (e.program) p.push(e.program);
+  if (e.program) p.push(e.program + (e.gymCount ? " · " + e.gymCount + " hareket" : ""));
   if (e.runType) p.push(e.runType + (e.quality ? " (" + e.quality + ")" : ""));
   if (e.km) p.push(fmtKm(e.km) + " km" + (e.seconds ? ", " + fmtDur(e.seconds) + ", " + fmtPace(e.paceSec || e.seconds / e.km) + "/km" : "") + (e.kcal ? ", " + e.kcal + " kcal" : ""));
   if (e.extra && e.extra !== "Yok") p.push(e.extra);
@@ -107,7 +107,7 @@ function renderToday() {
   $("wKm").textContent = (Math.round(km * 10) / 10).toString().replace(".", ",");
   $("wPace").textContent = kmTimed ? fmtPace(sec / kmTimed) : "–";
   const sorted = entries.slice().sort((x, y) => y.date.localeCompare(x.date) || y.savedAt.localeCompare(x.savedAt)).slice(0, 15);
-  $("list").innerHTML = sorted.length ? "" : `<li class="empty">Henüz kayıt yok. Ekle sekmesinden ilkini ekle.</li>`;
+  $("list").innerHTML = sorted.length ? "" : `<li class="empty">Henüz kayıt yok. Koşu ya da Gym sekmesinden ilkini ekle.</li>`;
   sorted.forEach(e => {
     const li = document.createElement("li");
     const box = document.createElement("div");
@@ -126,7 +126,7 @@ function renderToday() {
 }
 
 // ---------- EKLE ----------
-const S = { day: 0, customDate: null, types: new Set(), program: null, extra: "Yok", runType: null, quality: null };
+const S = { day: 0, customDate: null, types: new Set(["kosu"]), runType: null, quality: null };
 function press(group, btn) { group.querySelectorAll(".opt").forEach(b => b.setAttribute("aria-pressed", b === btn ? "true" : "false")); }
 function chosenDate() { return S.day === "custom" ? S.customDate : ist(S.day); }
 
@@ -137,12 +137,6 @@ $("dayChips").addEventListener("click", e => {
   renderForm();
 });
 $("customDate").addEventListener("input", () => { const v = $("customDate").value; S.customDate = v && v <= ist(0) ? v : null; renderForm(); });
-$("typeGrid").addEventListener("click", e => {
-  const b = e.target.closest(".opt"); if (!b) return; const v = b.dataset.v;
-  if (v === "dinlenme") S.types = S.types.has(v) ? new Set() : new Set([v]);
-  else { S.types.delete("dinlenme"); S.types.has(v) ? S.types.delete(v) : S.types.add(v); }
-  renderForm();
-});
 document.querySelectorAll("[data-group]").forEach(g => g.addEventListener("click", e => {
   const b = e.target.closest(".opt"); if (!b) return; S[g.dataset.group] = b.dataset.v; press(g, b); renderForm();
 }));
@@ -159,31 +153,23 @@ $("rKg").addEventListener("input", () => { store.set("st_kg", $("rKg").value); r
 
 function valid() {
   if (S.day === "custom" && !S.customDate) return false;
-  if (!S.types.size) return false;
-  if (S.types.has("gym") && !S.program) return false;
-  if (S.types.has("kosu")) {
+  {
     if (!S.runType) return false; if (S.runType === "Kalite" && !S.quality) return false;
     if (!(routeMeters() > 0) || !(pickerSeconds() > 0)) return false;
   }
   return true;
 }
 function renderForm() {
-  $("typeGrid").querySelectorAll(".opt").forEach(b => b.setAttribute("aria-pressed", S.types.has(b.dataset.v) ? "true" : "false"));
   $("customDate").hidden = S.day !== "custom";
-  $("typeQ").textContent = S.day === 0 ? "Bugün ne spor yaptın?" : S.day === 1 ? "Dün ne spor yaptın?" : "O gün ne spor yaptın?";
-  $("gymStep").hidden = !S.types.has("gym");
-  $("runStep").hidden = !S.types.has("kosu");
   $("qualStep").hidden = S.runType !== "Kalite";
-  $("noteStep").hidden = !S.types.size;
-  if (!$("runStep").hidden && !$("v-kayit").hidden) initMap();
+  if (!$("v-kayit").hidden) initMap();
   calcRoute();
   $("save").disabled = !valid();
 }
 $("save").onclick = () => {
   if (!valid()) return;
-  const t = [...S.types];
+  const t = ["kosu"];
   const e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: chosenDate(), types: t, note: $("note").value.trim(), savedAt: new Date().toISOString() };
-  if (t.includes("gym")) { e.program = S.program; e.extra = S.extra; }
   if (t.includes("kosu")) {
     const km = routeMeters() / 1000, kg = parseFloat($("rKg").value) || 0;
     e.runType = S.runType; e.quality = S.runType === "Kalite" ? S.quality : null;
@@ -196,14 +182,14 @@ $("save").onclick = () => {
   $("status").className = "status" + (ok ? "" : " err");
   $("status").textContent = ok ? trDate(e.date) + " kaydedildi." : "Kaydedilemedi: depolama dolu ya da kapalı.";
   if (ok) {
-    if (t.includes("kosu")) { pts = []; drawRoute(); }
+    pts = []; drawRoute();
     resetForm();
     setTimeout(() => { $("status").textContent = ""; showTab("bugun"); }, 900);
   }
 };
 function resetForm() {
-  S.types = new Set(); S.program = null; S.extra = "Yok"; S.runType = null; S.quality = null;
-  document.querySelectorAll("[data-group] .opt").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === "Yok" ? "true" : "false"));
+  S.runType = null; S.quality = null;
+  document.querySelectorAll("[data-group] .opt").forEach(b => b.setAttribute("aria-pressed", "false"));
   $("note").value = ""; resetPickers();
   renderForm();
 }
