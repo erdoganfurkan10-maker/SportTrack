@@ -13,7 +13,6 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 // unit: "kg" ya da "bar" (makinedeki kademe)
 const PROGRAMS = {
   A: { name: "A günü", items: [
-    { id: "isinma", type: "check", name: "Isınma", note: "5 dk bisiklet ya da yürüyüş bandı" },
     { id: "coreA", type: "check", name: "Core bloğu, 2 tur", note: "Bird dog 6/taraf · yan plank 20–30 sn/taraf · dead bug 8" },
     { id: "legpress", type: "lift", name: "Leg press", target: "3 × 8–12", sets: 3, unit: "kg" },
     { id: "chestpress", type: "lift", name: "Chest press", target: "3 × 8–12", sets: 3, unit: "bar" },
@@ -26,7 +25,6 @@ const PROGRAMS = {
     { id: "backext", type: "lift", name: "Back extension", target: "2 × 12 · hafif", sets: 2, unit: "kg" }
   ]},
   B: { name: "B günü", items: [
-    { id: "isinma", type: "check", name: "Isınma", note: "5 dk bisiklet ya da yürüyüş bandı" },
     { id: "coreB", type: "check", name: "Core bloğu, 2 tur", note: "Bird dog 6/taraf · yan plank 20–30 sn/taraf · Pallof press 10/taraf" },
     { id: "legpressHigh", type: "lift", name: "Leg press (ayaklar yüksek)", target: "3 × 10–12 · yüksek ve geniş", sets: 3, unit: "kg" },
     { id: "hipadd", type: "lift", name: "Hip adduction", target: "2 × 12–15", sets: 2, unit: "bar", ss: "Süperset 1" },
@@ -77,7 +75,7 @@ if (!store.get("st_gym_seeded_v1", false)) {
 function lastFor(id) {
   for (let i = sessions.length - 1; i >= 0; i--) {
     const e = sessions[i].exercises.find(x => x.id === id && x.sets && x.sets.some(st => st.done));
-    if (e) return { session: sessions[i], sets: e.sets.filter(st => st.done) };
+    if (e) return { session: sessions[i], unit: e.unit, sets: e.sets.filter(st => st.done) };
   }
   return null;
 }
@@ -94,65 +92,94 @@ function sessionTitle(s) {
 }
 
 // ---------- Antrenman başlat ----------
+// Devam eden antrenmanda her hareket tek satır: { w: ağırlık, r: tekrar, n: set sayısı, done }
 function start(prog) {
-  cur = { id: Date.now().toString(36), prog, date: window.ST.ist(0), startedAt: new Date().toISOString(), checks: {}, exercises: {} };
+  cur = { v: 2, id: Date.now().toString(36), prog, date: window.ST.ist(0), startedAt: new Date().toISOString(), checks: {}, exercises: {} };
   PROGRAMS[prog].items.filter(i => i.type === "lift").forEach(i => {
-    const last = lastFor(i.id);
-    const n = Math.max(i.sets, last ? last.sets.length : 0);
-    cur.exercises[i.id] = Array.from({ length: n }, (_, k) => {
-      const src = last ? (last.sets[k] || last.sets[last.sets.length - 1]) : null;
-      return { w: src ? src.w : "", r: src ? src.r : 10, done: false };
-    });
+    const last = lastFor(i.id), src = last ? last.sets[0] : null;
+    cur.exercises[i.id] = { w: src ? src.w : "", r: src ? src.r : 10, n: last ? last.sets.length : i.sets, done: false };
   });
   saveCur(); render();
 }
+// Eski (set set) biçimde kalmış antrenmanı yeni biçime çevir
+if (cur && cur.v !== 2) {
+  Object.keys(cur.exercises || {}).forEach(id => {
+    const a = cur.exercises[id];
+    if (Array.isArray(a)) cur.exercises[id] = { w: a[0] ? a[0].w : "", r: a[0] ? a[0].r : 10, n: a.length || 1, done: a.length > 0 && a.every(x => x.done) };
+  });
+  delete (cur.checks || {}).isinma; cur.v = 2; saveCur();
+}
+// Programdaki her hareketin devam eden antrenmanda bir satırı olsun
+function ensureCur() {
+  if (!cur || !PROGRAMS[cur.prog]) { cur = null; return; }
+  cur.checks = cur.checks || {}; cur.exercises = cur.exercises || {};
+  PROGRAMS[cur.prog].items.filter(i => i.type === "lift").forEach(i => {
+    if (!cur.exercises[i.id] || Array.isArray(cur.exercises[i.id])) {
+      const last = lastFor(i.id), src = last ? last.sets[0] : null;
+      cur.exercises[i.id] = { w: src ? src.w : "", r: src ? src.r : 10, n: last ? last.sets.length : i.sets, done: false };
+    }
+  });
+}
 
 // ---------- Ekran ----------
+const TICK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.5 9.5 18.5 20.5 5.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/></svg>`;
 const stepW = unit => unit === "kg" ? 2.5 : 1;
+function unitOf(i) { return (cur && cur.units && cur.units[i.id]) || i.unit; }
+function progress() {
+  const items = PROGRAMS[cur.prog].items;
+  const done = items.filter(i => i.type === "check" ? cur.checks[i.id] : cur.exercises[i.id].done).length;
+  return { done, total: items.length };
+}
 function render() {
   const root = $("gymRoot");
-  if (!cur) { root.innerHTML = pickHTML(); bindPick(); renderHistory(); return; }
-  const p = PROGRAMS[cur.prog];
-  const lifts = p.items.filter(i => i.type === "lift");
-  const doneSets = lifts.reduce((a, i) => a + cur.exercises[i.id].filter(s => s.done).length, 0);
-  const allSets = lifts.reduce((a, i) => a + cur.exercises[i.id].length, 0);
-  let html = `<div class="gym-head"><div><h2>${p.name}</h2><p class="muted">${doneSets}/${allSets} set tamam</p></div>
-    <div class="bar"><span style="width:${allSets ? Math.round(doneSets / allSets * 100) : 0}%"></span></div></div>`;
+  ensureCur();
+  if (!cur) { root.innerHTML = pickHTML(); bindPick(); renderHistory(); setRail(); return; }
+  const p = PROGRAMS[cur.prog], pr = progress();
+  let html = `<div class="gym-head"><h2>${p.name}</h2><p class="muted">${pr.done}/${pr.total} hareket tamam</p></div>`;
   html += p.items.map(i => i.type === "check" ? checkHTML(i) : liftHTML(i)).join("");
   html += `<textarea id="gymNote" placeholder="Not (isteğe bağlı): örn. bel rahattı, leg press artır">${esc(cur.note || "")}</textarea>
     <button class="btn" id="gymFinish">Antrenmanı bitir ve kaydet</button>
     <button class="linkbtn" id="gymCancel">Antrenmanı iptal et</button>`;
   root.innerHTML = html;
-  bindSession(); renderHistory();
+  bindSession(); renderHistory(); setRail();
+}
+function tickBtn(attr, on, label) {
+  return `<button class="tickbox${on ? " on" : ""}" ${attr} aria-pressed="${on}" aria-label="${label}">${on ? TICK : ""}</button>`;
 }
 function checkHTML(i) {
   const on = !!cur.checks[i.id];
-  return `<button class="ex check${on ? " on" : ""}" data-check="${i.id}" aria-pressed="${on}">
-    <span class="tick">${on ? "✓" : ""}</span><span><b>${i.name}</b><small>${i.note}</small></span></button>`;
+  return `<section class="ex row-ex${on ? " on" : ""}"><div class="ex-main"><b>${i.name}</b><small>${i.note}</small></div>
+    ${tickBtn(`data-check="${i.id}"`, on, i.name + " tamam")}</section>`;
 }
 function liftHTML(i) {
-  const sets = cur.exercises[i.id], last = lastFor(i.id);
-  const allDone = sets.length && sets.every(s => s.done);
-  return `<section class="ex lift${allDone ? " on" : ""}" data-ex="${i.id}">
-    <div class="ex-top"><div><b>${i.name}</b>${i.ss ? `<span class="ss">${i.ss}</span>` : ""}<small>${i.target}</small></div>
-      <button class="unit" data-unit="${i.id}" aria-label="Birimi değiştir">${unitOf(i)}</button></div>
-    <p class="last">Geçen sefer: <b>${last ? setsSummary(last.sets, unitOf(i)) : "kayıt yok"}</b></p>
-    <div class="sets">${sets.map((s, k) => setHTML(i, s, k)).join("")}</div>
-    <div class="ex-actions"><button class="mini" data-add="${i.id}">+ Set</button>${sets.length > 1 ? `<button class="mini" data-rm="${i.id}">− Set</button>` : ""}</div>
+  const e = cur.exercises[i.id], last = lastFor(i.id), u = unitOf(i);
+  return `<section class="ex row-ex lift${e.done ? " on" : ""}" data-ex="${i.id}">
+    <div class="ex-main">
+      <div class="ex-top"><div><b>${i.name}</b>${i.ss ? `<span class="ss">${i.ss}</span>` : ""}<small>${i.target}</small></div>
+        <button class="unit" data-unit="${i.id}" aria-label="Birimi değiştir">${u}</button></div>
+      <p class="last">Geçen sefer: <b>${last ? setsSummary(last.sets, last.unit || u) : "kayıt yok"}</b></p>
+      <div class="steps">
+        ${stepHTML(i.id, "w", e.w === "" ? "–" : String(e.w).replace(".", ","), u, "Ağırlık")}
+        ${stepHTML(i.id, "r", e.r, "tekrar", "Tekrar")}
+        ${stepHTML(i.id, "n", e.n, "set", "Set")}
+      </div>
+    </div>
+    ${tickBtn(`data-done="${i.id}"`, e.done, i.name + " tamam")}
   </section>`;
 }
-function unitOf(i) { return (cur && cur.units && cur.units[i.id]) || i.unit; }
-function setHTML(i, s, k) {
-  return `<div class="set${s.done ? " done" : ""}">
-    <span class="set-n">${k + 1}</span>
-    <div class="stepper"><button data-op="w-" data-id="${i.id}" data-k="${k}" aria-label="Ağırlık azalt">−</button>
-      <span class="sv">${s.w === "" ? "–" : String(s.w).replace(".", ",")}<em>${unitOf(i)}</em></span>
-      <button data-op="w+" data-id="${i.id}" data-k="${k}" aria-label="Ağırlık artır">+</button></div>
-    <div class="stepper"><button data-op="r-" data-id="${i.id}" data-k="${k}" aria-label="Tekrar azalt">−</button>
-      <span class="sv">${s.r}<em>tekrar</em></span>
-      <button data-op="r+" data-id="${i.id}" data-k="${k}" aria-label="Tekrar artır">+</button></div>
-    <button class="done-btn" data-op="done" data-id="${i.id}" data-k="${k}" aria-pressed="${s.done}" aria-label="Seti tamamla">${s.done ? "✓" : ""}</button>
-  </div>`;
+function stepHTML(id, k, val, unit, label) {
+  return `<div class="step1"><span class="sv">${val}<em>${unit}</em></span>
+    <div class="pm"><button data-op="${k}-" data-id="${id}" aria-label="${label} azalt">−</button><button data-op="${k}+" data-id="${id}" aria-label="${label} artır">+</button></div></div>`;
+}
+
+// Soldaki dikey ilerleme çubuğu
+function setRail(pulse) {
+  const rail = $("gymRail"); if (!rail) return; ensureCur();
+  const active = !!cur && !$("v-gym").hidden;
+  rail.hidden = !active; if (!active) return;
+  const pr = progress();
+  rail.firstElementChild.style.height = (pr.total ? pr.done / pr.total * 100 : 0) + "%";
+  if (pulse) { rail.classList.remove("pulse"); void rail.offsetWidth; rail.classList.add("pulse"); clearTimeout(setRail.t); setRail.t = setTimeout(() => rail.classList.remove("pulse"), 700); }
 }
 
 function pickHTML() {
@@ -160,7 +187,7 @@ function pickHTML() {
   const next = !lastA ? "A" : !lastB ? "B" : (sessions.lastIndexOf(lastA) > sessions.lastIndexOf(lastB) ? "B" : "A");
   const card = k => `<button class="opt big${k === next ? " suggest" : ""}" data-start="${k}">${PROGRAMS[k].name}
     <small>${PROGRAMS[k].items.filter(i => i.type === "lift").length} hareket${k === next ? " · sıradaki" : ""}</small></button>`;
-  return `<h2>Gym</h2><p class="muted">Hangi gün? Ağırlıklar geçen seferden hazır gelir, sen sadece setleri işaretlersin.</p>
+  return `<h2>Gym</h2><p class="muted">Hangi gün? Ağırlıklar geçen seferden hazır gelir, sen sadece işaretlersin.</p>
     <div class="grid">${card("A")}${card("B")}</div>`;
 }
 function bindPick() { document.querySelectorAll("[data-start]").forEach(b => b.onclick = () => start(b.dataset.start)); }
@@ -169,20 +196,14 @@ function bindSession() {
   const root = $("gymRoot");
   root.onclick = e => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.check) { cur.checks[b.dataset.check] = !cur.checks[b.dataset.check]; saveCur(); return rerenderKeep(); }
+    if (b.dataset.check) { cur.checks[b.dataset.check] = !cur.checks[b.dataset.check]; saveCur(); return rerenderKeep(cur.checks[b.dataset.check]); }
+    if (b.dataset.done) { const x = cur.exercises[b.dataset.done]; x.done = !x.done; if (x.done && navigator.vibrate) navigator.vibrate(20); saveCur(); return rerenderKeep(x.done); }
     if (b.dataset.unit) { const i = ALL[b.dataset.unit]; cur.units = cur.units || {}; cur.units[i.id] = unitOf(i) === "kg" ? "bar" : "kg"; saveCur(); return rerenderKeep(); }
-    if (b.dataset.add) { const a = cur.exercises[b.dataset.add]; const l = a[a.length - 1] || { w: "", r: 10 }; a.push({ w: l.w, r: l.r, done: false }); saveCur(); return rerenderKeep(); }
-    if (b.dataset.rm) { cur.exercises[b.dataset.rm].pop(); saveCur(); return rerenderKeep(); }
     const op = b.dataset.op; if (!op) return;
-    const i = ALL[b.dataset.id], arr = cur.exercises[i.id], k = +b.dataset.k, s = arr[k];
-    if (op === "w+" || op === "w-") {
-      const st = stepW(unitOf(i)); const base = s.w === "" ? 0 : +s.w;
-      s.w = Math.max(0, Math.round((base + (op === "w+" ? st : -st)) * 10) / 10);
-      for (let j = k + 1; j < arr.length; j++) if (!arr[j].done) arr[j].w = s.w; // sonraki setlere de uygula
-    }
-    if (op === "r+") s.r = Math.min(50, s.r + 1);
-    if (op === "r-") s.r = Math.max(0, s.r - 1);
-    if (op === "done") { s.done = !s.done; if (s.done && navigator.vibrate) navigator.vibrate(20); }
+    const i = ALL[b.dataset.id], x = cur.exercises[i.id], up = op.endsWith("+");
+    if (op[0] === "w") { const st = stepW(unitOf(i)); x.w = Math.max(0, Math.round(((x.w === "" ? 0 : +x.w) + (up ? st : -st)) * 10) / 10); }
+    if (op[0] === "r") x.r = Math.min(50, Math.max(0, x.r + (up ? 1 : -1)));
+    if (op[0] === "n") x.n = Math.min(10, Math.max(1, x.n + (up ? 1 : -1)));
     saveCur(); rerenderKeep();
   };
   $("gymNote").oninput = () => { cur.note = $("gymNote").value; saveCur(); };
@@ -193,13 +214,16 @@ function bindSession() {
     else { b.dataset.armed = "1"; b.textContent = "Emin misin? Girilenler silinir"; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = "Antrenmanı iptal et"; } }, 3000); }
   };
 }
-function rerenderKeep() { const y = window.scrollY; render(); window.scrollTo(0, y); }
+function rerenderKeep(pulse) { const y = window.scrollY; render(); window.scrollTo(0, y); if (pulse) setRail(true); }
 
 function finish() {
   const p = PROGRAMS[cur.prog];
-  const exercises = p.items.filter(i => i.type === "lift").map(i => ({ id: i.id, unit: unitOf(i), sets: cur.exercises[i.id].filter(s => s.done) })).filter(e => e.sets.length);
+  const exercises = p.items.filter(i => i.type === "lift" && cur.exercises[i.id].done).map(i => {
+    const x = cur.exercises[i.id];
+    return { id: i.id, unit: unitOf(i), sets: Array.from({ length: x.n }, () => ({ w: x.w, r: x.r, done: true })) };
+  });
   if (!exercises.length) {
-    const b = $("gymFinish"); b.textContent = "Önce en az bir seti ✓ ile işaretle"; setTimeout(() => { if (b.isConnected) b.textContent = "Antrenmanı bitir ve kaydet"; }, 2500); return;
+    const b = $("gymFinish"); b.textContent = "Önce en az bir hareketi işaretle"; setTimeout(() => { if (b.isConnected) b.textContent = "Antrenmanı bitir ve kaydet"; }, 2500); return;
   }
   const s = { id: cur.id, prog: cur.prog, date: cur.date, startedAt: cur.startedAt, finishedAt: new Date().toISOString(), checks: cur.checks, note: cur.note || "", exercises };
   sessions.push(s); saveSessions();
@@ -234,6 +258,6 @@ function removeSession(id) {
   render();
 }
 
-window.STGym = { render, removeSession(id) { sessions = sessions.filter(s => s.id !== id); saveSessions(); render(); } };
+window.STGym = { setRail, render, removeSession(id) { sessions = sessions.filter(s => s.id !== id); saveSessions(); render(); } };
 render();
 }

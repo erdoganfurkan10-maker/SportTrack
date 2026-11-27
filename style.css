@@ -118,39 +118,43 @@ textarea{border:var(--edge) solid var(--line);border-radius:var(--r);padding:8px
 .version{font-size:.78rem;color:var(--muted);text-align:center;margin:0}
 
 /* ---------- Gym ---------- */
+#gymRoot{display:flex;flex-direction:column;gap:10px}
+#gymRoot>.grid{margin-top:4px}
 .opt.big{min-height:96px;font-size:1.3rem}
 .opt.suggest{outline:4px solid var(--fg);outline-offset:2px}
-.gym-head{display:flex;flex-direction:column;gap:8px}
 .gym-head h2{margin:0}
-.bar{height:10px;border:var(--inner) solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface)}
-.bar span{display:block;height:100%;background:var(--accent);transition:width .3s}
+.gym-head p{margin-top:2px}
 .ex{background:var(--surface);border:var(--edge) solid var(--line);border-radius:var(--r);color:var(--fg)}
-.ex.check{appearance:none;font:inherit;text-align:left;display:flex;gap:10px;align-items:flex-start;padding:8px;cursor:pointer;width:100%}
-.ex.check b,.ex-top b{display:block;font-weight:700;font-size:1.05rem;letter-spacing:-.02em}
+.row-ex{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:10px;align-items:center;padding:6px 8px 10px}
+.ex-main{display:flex;flex-direction:column;gap:6px}
+.ex-main b{display:block;font-weight:700;font-size:1.05rem;letter-spacing:-.02em}
 .ex small{display:block;font-weight:300;font-size:.85rem;color:var(--muted);margin-top:2px}
-.tick{flex:none;width:32px;height:32px;border:var(--edge) solid var(--line);border-radius:var(--r);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.1rem}
 .ex.on{border-color:var(--ok)}
-.ex.check.on .tick{background:var(--ok);border-color:var(--ok);color:var(--surface)}
-.ex.lift{padding:6px 8px 10px;display:flex;flex-direction:column;gap:6px}
 .ex-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .ss{display:inline-block;margin-top:3px;font-size:.72rem;font-weight:700;text-transform:uppercase;background:var(--sunken);padding:2px 6px;border-radius:var(--r)}
-.unit{appearance:none;font:700 .8rem var(--font);color:var(--fg);background:var(--sunken);border:var(--inner) solid var(--line);border-radius:999px;padding:4px 10px;min-height:32px;cursor:pointer}
+.unit{appearance:none;font:700 .8rem var(--font);color:var(--fg);background:var(--sunken);border:var(--inner) solid var(--line);border-radius:999px;padding:4px 10px;min-height:32px;cursor:pointer;flex:none}
 .last{margin:0;font-size:.88rem;color:var(--muted)}
 .last b{color:var(--fg)}
-.sets{display:flex;flex-direction:column;gap:6px}
-.set{display:grid;grid-template-columns:20px minmax(0,1.15fr) minmax(0,1fr) 48px;gap:6px;align-items:center}
-.set-n{font-weight:700;color:var(--muted);text-align:center}
-.stepper{display:flex;align-items:stretch;border:var(--inner) solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--bg);background:color-mix(in srgb,var(--surface) 60%,var(--sunken))}
-.stepper button{appearance:none;border:0;background:none;color:var(--fg);font:700 1.3rem var(--font);width:38px;min-height:48px;cursor:pointer;flex:none}
-.stepper button:active{background:var(--sunken)}
-.sv{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:1.15rem;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
-.sv em{font-style:normal;font-weight:300;font-size:.68rem;color:var(--muted);margin-top:2px}
-.done-btn{appearance:none;width:48px;height:48px;border:var(--edge) solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--surface);font:700 1.4rem var(--font);cursor:pointer}
-.set.done .done-btn{background:var(--ok);border-color:var(--ok)}
-.set.done .stepper{opacity:.55}
-.ex-actions{display:flex;gap:6px}
-.mini{appearance:none;font:700 .85rem var(--font);color:var(--fg);background:none;border:var(--inner) solid var(--line);border-radius:var(--r);padding:4px 10px;min-height:36px;cursor:pointer}
+/* tek satır: ağırlık · tekrar · set */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.step1{border:var(--inner) solid var(--line);border-radius:var(--r);background:color-mix(in srgb,var(--surface) 60%,var(--sunken));display:flex;flex-direction:column;overflow:hidden}
+.step1 .sv{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 2px 4px;font-weight:700;font-size:1.25rem;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.step1 .sv em{font-style:normal;font-weight:300;font-size:.7rem;color:var(--muted);margin-top:3px}
+.pm{display:grid;grid-template-columns:1fr 1fr;border-top:var(--inner) solid var(--line)}
+.pm button{appearance:none;border:0;background:none;color:var(--fg);font:700 1.3rem var(--font);min-height:44px;cursor:pointer}
+.pm button+button{border-left:var(--inner) solid var(--line)}
+.pm button:active{background:var(--sunken)}
+.ex.on .steps{opacity:.55}
+/* keskin tik kutusu, her zaman sağda */
+.tickbox{appearance:none;width:52px;height:52px;border:var(--edge) solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--surface);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;justify-self:end}
+.tickbox svg{width:30px;height:30px}
+.tickbox.on{background:var(--ok);border-color:var(--ok)}
 .linkbtn{appearance:none;border:0;background:none;color:var(--muted);font:700 .9rem var(--font);text-decoration:underline;padding:8px;cursor:pointer;align-self:center;min-height:40px}
+/* soldaki dikey ilerleme çubuğu: tikte kalınlaşır, sonra incelir */
+.rail{position:fixed;z-index:1150;left:0;top:0;bottom:0;width:5px;background:color-mix(in srgb,var(--line) 18%,transparent);transition:width .35s cubic-bezier(.2,.8,.2,1)}
+.rail span{display:block;width:100%;height:0;background:var(--ok);transition:height .45s cubic-bezier(.2,.8,.2,1)}
+.rail.pulse{width:14px}
+@media (prefers-reduced-motion:reduce){.rail,.rail span{transition:none}}
 .hist-s{background:var(--surface);border:var(--edge) solid var(--line);border-radius:var(--r);padding:4px 8px;margin-bottom:8px}
 .hist-s summary{display:flex;justify-content:space-between;gap:8px;cursor:pointer;min-height:40px;align-items:center;list-style:none}
 .hist-s summary::-webkit-details-marker{display:none}
@@ -159,11 +163,8 @@ textarea{border:var(--edge) solid var(--line);border-radius:var(--r);padding:8px
 .hist-s th{text-align:left;font-weight:700;font-size:.75rem;text-transform:uppercase;color:var(--muted);border-bottom:var(--inner) solid var(--line);padding:4px 0}
 .hist-s td{padding:6px 0;border-bottom:1px solid var(--sunken);vertical-align:top}
 .hist-s td+td,.hist-s th+th{text-align:right;padding-left:8px}
-#gymNote{margin-top:4px}
 #gymMsg:empty{display:none}
-#gymRoot>.grid{margin-top:10px}
 .del-s{display:block;margin:0 auto 4px;color:var(--warn)}
-
 /* Çift dokunma ile sayfa yakınlaşmasın (harita kendi yakınlaştırmasını kullanır) */
 html,body,button,.opt,.btn,input,select,textarea,summary,a,label{touch-action:manipulation}
 #map{touch-action:none}

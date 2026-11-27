@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "1.7";
+const VERSION = "1.8";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -49,6 +49,7 @@ function showTab(name) {
   if (name === "kayit") renderForm();
   if (name === "bugun") renderToday();
   if (name === "gym" && window.STGym) window.STGym.render();
+  if (window.STGym) window.STGym.setRail();
   store.set("st_tab", name);
   window.scrollTo(0, 0); showNav();
 }
