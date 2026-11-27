@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="top">
@@ -132,8 +132,11 @@
 
   <!-- GYM -->
   <section class="view" id="v-gym" hidden>
-    <h2>Gym</h2>
-    <p class="muted">Bu bölüm 3. aşamada gelecek: A/B programı, hareketler, set ve ağırlık takibi.</p>
+    <p class="status" id="gymMsg" role="status"></p>
+    <div id="gymRoot"></div>
+    <hr class="rule">
+    <h2>Gym geçmişi</h2>
+    <div id="gymHist"></div>
   </section>
 </main>
 
@@ -149,6 +152,7 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
+<script src="gym.js?v=6"></script>
 </body>
 </html>

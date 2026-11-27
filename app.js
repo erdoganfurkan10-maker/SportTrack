@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "1.4";
+const VERSION = "1.5";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -48,6 +48,7 @@ function showTab(name) {
   document.querySelectorAll("#tabs button").forEach(b => { if (b.dataset.tab === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   if (name === "kayit") renderForm();
   if (name === "bugun") renderToday();
+  if (name === "gym" && window.STGym) window.STGym.render();
   store.set("st_tab", name);
   window.scrollTo(0, 0); showNav();
 }
@@ -282,6 +283,12 @@ if ("serviceWorker" in navigator) {
   let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } });
 }
+
+// Gym modülünün kullandığı ortak fonksiyonlar
+window.ST = {
+  ist,
+  addEntry(e) { entries.push(Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), savedAt: new Date().toISOString() }, e)); saveEntries(); renderToday(); }
+};
 
 // ---------- Başlat ----------
 $("version").textContent = "SportTrack sürüm " + VERSION;
