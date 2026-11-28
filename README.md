@@ -3,10 +3,9 @@
 Erdo'nun kişisel spor takip uygulaması (PWA). iPhone'da Safari → Paylaş → **Ana Ekrana Ekle** ile kurulur.
 
 ## Sekmeler
-- **Bugün** – haftalık özet, son kayıtlar, yedek (kopyala / geri yükle)
-- **Kayıt** – gym / koşu / dinlenme kaydı
-- **Koşu** – haritaya dokunarak rota çiz, mesafe + pace + kalori, "Kayda aktar"
-- **Gym** – 3. aşamada gelecek
+- **Özet** – haftalık özet, dinlenme günü, son kayıtlar, ayarlar (kilo), yedek
+- **Koşu** – harita önde; dokunarak rota çiz (yola yapıştırma: OSRM yaya rotası), kayıtlı rotalar, alttan açılan panelde süre/tür/gün
+- **Gym** – A/B programları, ağırlık · tekrar · set, geçmiş
 
 ## Veri
 Tüm kayıtlar sadece cihazda (`localStorage`). Uygulamayı ana ekrandan silmek veriyi de siler; düzenli yedek al.

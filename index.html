@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <header class="top">
@@ -35,10 +35,22 @@
       <div class="stat"><span class="stat-l">Mesafe</span><span class="stat-v" id="wKm">0</span><span class="stat-u">km</span></div>
       <div class="stat"><span class="stat-l">Ort. pace</span><span class="stat-v" id="wPace">–</span><span class="stat-u">dk/km</span></div>
     </div>
+    <div class="rest">
+      <span class="q">Dinlenme günü</span>
+      <div class="row">
+        <button class="opt" data-rest="0">Bugün</button>
+        <button class="opt" data-rest="1">Dün</button>
+      </div>
+      <p class="status" id="restStatus" role="status"></p>
+    </div>
     <hr class="rule">
     <h2>Son kayıtlar</h2>
     <ul class="hist" id="list"></ul>
     <hr class="rule">
+    <details class="backup">
+      <summary>Ayarlar</summary>
+      <label class="box kg">Kilo (kg) · kalori hesabı için<input id="rKg" type="number" inputmode="decimal" value="83"></label>
+    </details>
     <details class="backup">
       <summary>Yedek</summary>
       <p class="muted">Veriler sadece bu telefonda duruyor. Haftada bir yedeği kopyalayıp Notlar'a yapıştır.</p>
@@ -55,58 +67,72 @@
     <p class="version" id="version"></p>
   </section>
 
-  <!-- KAYIT -->
-  <section class="view" id="v-kayit" hidden>
-    <h2>Koşu ekle</h2>
-    <div class="step">
-      <div class="q">Hangi gün?</div>
-      <div class="chips" id="dayChips">
-        <button class="opt" data-day="0" aria-pressed="true">Bugün</button>
-        <button class="opt" data-day="1" aria-pressed="false">Dün</button>
-        <button class="opt" data-day="custom" aria-pressed="false">Tarih seç</button>
-      </div>
-      <input type="date" id="customDate" hidden>
-    </div>
-    <div class="step" id="runStep">
-      <div class="q">Nasıl bir koşuydu?</div>
-      <div class="grid" data-group="runType">
-        <button class="opt" data-v="Kolay" aria-pressed="false">Kolay<small>6:00–6:45</small></button>
-        <button class="opt" data-v="Uzun / ego" aria-pressed="false">Uzun / ego<small>7:00–8:00</small></button>
-        <button class="opt" data-v="Kalite" aria-pressed="false">Kalite<small>yokuş / interval / tempo</small></button>
-        <button class="opt" data-v="Diğer" aria-pressed="false">Diğer</button>
-      </div>
-      <div class="chips" id="qualStep" data-group="quality" hidden>
-        <button class="opt" data-v="Yokuş" aria-pressed="false">Yokuş</button>
-        <button class="opt" data-v="Interval" aria-pressed="false">Interval</button>
-        <button class="opt" data-v="Tempo" aria-pressed="false">Tempo</button>
-      </div>
-      <div class="q">Rotayı çiz <span class="muted">haritaya dokunarak nokta koy</span></div>
+  <!-- KOŞU: harita önde, bilgiler alttan açılan panelde -->
+  <section class="view view-run" id="v-kayit" hidden>
+    <div class="map-wrap">
       <div id="map"></div>
-      <div class="row">
-        <button class="opt" id="rUndo">Geri al</button>
-        <button class="opt" id="rLoop">Başa dön</button>
-        <button class="opt" id="rClear">Temizle</button>
+      <div class="hud">
+        <div class="hud-km"><span id="rDistHud">0,00</span><em>km</em></div>
+        <button class="hud-btn" id="snapBtn" aria-pressed="true">Yola yapıştır</button>
       </div>
-      <div class="q">Süre</div>
-      <div class="time">
-        <label class="box">Saat<select id="tH"></select></label>
-        <label class="box">Dakika<select id="tM"></select></label>
-        <label class="box">Saniye<select id="tS"></select></label>
-      </div>
-      <div class="stats three">
-        <div class="stat main"><span class="stat-l">Mesafe</span><span class="stat-v" id="rDist">0,00</span><span class="stat-u">km</span></div>
-        <div class="stat"><span class="stat-l">Pace</span><span class="stat-v" id="rPace">–</span><span class="stat-u">dk/km</span></div>
-        <div class="stat"><span class="stat-l">Kalori</span><span class="stat-v" id="rKcal">–</span><span class="stat-u">kcal</span></div>
-      </div>
-      <label class="box kg">Kilo (kg)<input id="rKg" type="number" inputmode="decimal" value="83"></label>
+      <p class="map-note" id="mapNote" hidden></p>
     </div>
-    <div class="step" id="noteStep">
-      <div class="q">Kısa not <span class="muted">isteğe bağlı</span></div>
-      <textarea id="note" placeholder="Örn. sağ diz biraz ağrıdı"></textarea>
+    <div class="tools">
+      <button class="opt" id="rUndo">Geri al</button>
+      <button class="opt" id="rLoop">Başa dön</button>
+      <button class="opt" id="rClear">Temizle</button>
+      <button class="opt" id="rRoutes">Rotalar</button>
     </div>
+    <button class="btn" id="rNext" disabled>Devam</button>
+  </section>
+
+  <!-- Koşu bilgileri paneli -->
+  <div class="sheet" id="runSheet" aria-hidden="true">
+    <div class="sheet-head"><button class="linkbtn" id="sheetBack">‹ Haritaya dön</button><b>Koşu bilgileri</b></div>
+    <div class="stats three">
+      <div class="stat main"><span class="stat-l">Mesafe</span><span class="stat-v" id="rDist">0,00</span><span class="stat-u">km</span></div>
+      <div class="stat"><span class="stat-l">Pace</span><span class="stat-v" id="rPace">–</span><span class="stat-u">dk/km</span></div>
+      <div class="stat"><span class="stat-l">Kalori</span><span class="stat-v" id="rKcal">–</span><span class="stat-u">kcal</span></div>
+    </div>
+    <div class="q">Süre</div>
+    <div class="time">
+      <label class="box">Saat<select id="tH"></select></label>
+      <label class="box">Dakika<select id="tM"></select></label>
+      <label class="box">Saniye<select id="tS"></select></label>
+    </div>
+    <div class="q">Tür</div>
+    <div class="chips" data-group="runType">
+      <button class="opt" data-v="Kolay" aria-pressed="false">Kolay</button>
+      <button class="opt" data-v="Uzun / ego" aria-pressed="false">Uzun</button>
+      <button class="opt" data-v="Kalite" aria-pressed="false">Kalite</button>
+      <button class="opt" data-v="Diğer" aria-pressed="false">Diğer</button>
+    </div>
+    <div class="chips" id="qualStep" data-group="quality" hidden>
+      <button class="opt" data-v="Yokuş" aria-pressed="false">Yokuş</button>
+      <button class="opt" data-v="Interval" aria-pressed="false">Interval</button>
+      <button class="opt" data-v="Tempo" aria-pressed="false">Tempo</button>
+    </div>
+    <div class="q">Gün</div>
+    <div class="chips" id="dayChips">
+      <button class="opt" data-day="0" aria-pressed="true">Bugün</button>
+      <button class="opt" data-day="1" aria-pressed="false">Dün</button>
+      <button class="opt" data-day="custom" aria-pressed="false">Tarih seç</button>
+    </div>
+    <input type="date" id="customDate" hidden>
+    <textarea id="note" placeholder="Not (isteğe bağlı): örn. sağ diz biraz ağrıdı"></textarea>
     <button class="btn" id="save" disabled>Kaydet</button>
     <p class="status" id="status" role="status"></p>
-  </section>
+  </div>
+
+  <!-- Kayıtlı rotalar paneli -->
+  <div class="sheet" id="routesSheet" aria-hidden="true">
+    <div class="sheet-head"><button class="linkbtn" id="routesBack">‹ Haritaya dön</button><b>Kayıtlı rotalar</b></div>
+    <div class="save-route" id="saveRouteBox">
+      <input id="routeName" placeholder="Şu anki rotaya ad ver, örn. ODTÜ turu" maxlength="40">
+      <button class="opt" id="routeSave">Kaydet</button>
+    </div>
+    <ul class="routes" id="routeList"></ul>
+  </div>
 
   <!-- GYM -->
   <section class="view" id="v-gym" hidden>
@@ -132,7 +158,7 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="app.js?v=12"></script>
-<script src="gym.js?v=12"></script>
+<script src="app.js?v=13"></script>
+<script src="gym.js?v=13"></script>
 </body>
 </html>

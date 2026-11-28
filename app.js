@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "2.1";
+const VERSION = "2.2";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -46,6 +46,7 @@ function showTab(name) {
   if (!views[name]) name = "bugun";
   Object.entries(views).forEach(([k, el]) => el.hidden = k !== name);
   document.querySelectorAll("#tabs button").forEach(b => { if (b.dataset.tab === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  closeSheets && document.querySelectorAll(".sheet.open").length && closeSheets();
   if (name === "kayit") renderForm();
   if (name === "bugun") renderToday();
   if (name === "gym" && window.STGym) window.STGym.render();
@@ -76,7 +77,7 @@ function summary(e) {
   if (e.km) p.push(fmtKm(e.km) + " km" + (e.seconds ? ", " + fmtDur(e.seconds) + ", " + fmtPace(e.paceSec || e.seconds / e.km) + "/km" : "") + (e.kcal ? ", " + e.kcal + " kcal" : ""));
   if (e.extra && e.extra !== "Yok") p.push(e.extra);
   if (e.note) p.push("“" + e.note + "”");
-  return p.join(" · ") || "Dinlenme";
+  return p.join(" · ") || (e.types.includes("dinlenme") ? "Spor yok, toparlanma günü" : "");
 }
 function fmtDur(sec) { const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = Math.round(sec % 60); return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`; }
 
@@ -125,8 +126,8 @@ function renderToday() {
   $("topSub").textContent = todays ? "Bugün: " + typeLabel([...new Set(todays.flatMap(e => e.types))]) : "Bugün kayıt yok";
 }
 
-// ---------- EKLE ----------
-const S = { day: 0, customDate: null, types: new Set(["kosu"]), runType: null, quality: null };
+// ---------- KOŞU: form (alttan açılan panel) ----------
+const S = { day: 0, customDate: null, runType: null, quality: null };
 function press(group, btn) { group.querySelectorAll(".opt").forEach(b => b.setAttribute("aria-pressed", b === btn ? "true" : "false")); }
 function chosenDate() { return S.day === "custom" ? S.customDate : ist(S.day); }
 
@@ -153,11 +154,8 @@ $("rKg").addEventListener("input", () => { store.set("st_kg", $("rKg").value); r
 
 function valid() {
   if (S.day === "custom" && !S.customDate) return false;
-  {
-    if (!S.runType) return false; if (S.runType === "Kalite" && !S.quality) return false;
-    if (!(routeMeters() > 0) || !(pickerSeconds() > 0)) return false;
-  }
-  return true;
+  if (!S.runType) return false; if (S.runType === "Kalite" && !S.quality) return false;
+  return routeMeters() > 0 && pickerSeconds() > 0;
 }
 function renderForm() {
   $("customDate").hidden = S.day !== "custom";
@@ -168,23 +166,19 @@ function renderForm() {
 }
 $("save").onclick = () => {
   if (!valid()) return;
-  const t = ["kosu"];
-  const e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: chosenDate(), types: t, note: $("note").value.trim(), savedAt: new Date().toISOString() };
-  if (t.includes("kosu")) {
-    const km = routeMeters() / 1000, kg = parseFloat($("rKg").value) || 0;
-    e.runType = S.runType; e.quality = S.runType === "Kalite" ? S.quality : null;
-    e.km = Math.round(km * 100) / 100; e.seconds = pickerSeconds();
-    e.kcal = kg > 0 ? Math.round(kg * km) : null; e.paceSec = Math.round(e.seconds / km);
-    e.route = pts.map(p => [+p.lat.toFixed(6), +p.lng.toFixed(6)]);
-  }
+  const km = routeMeters() / 1000, kg = parseFloat($("rKg").value) || 0;
+  const e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: chosenDate(), types: ["kosu"], note: $("note").value.trim(), savedAt: new Date().toISOString(),
+    runType: S.runType, quality: S.runType === "Kalite" ? S.quality : null, km: Math.round(km * 100) / 100, seconds: pickerSeconds(),
+    kcal: kg > 0 ? Math.round(kg * km) : null, route: flatRoute().map(p => [+p.lat.toFixed(5), +p.lng.toFixed(5)]) };
+  e.paceSec = Math.round(e.seconds / km);
   entries.push(e);
   const ok = saveEntries();
   $("status").className = "status" + (ok ? "" : " err");
   $("status").textContent = ok ? trDate(e.date) + " kaydedildi." : "Kaydedilemedi: depolama dolu ya da kapalı.";
   if (ok) {
-    pts = []; drawRoute();
+    wps = []; segs = []; drawRoute();
     resetForm();
-    setTimeout(() => { $("status").textContent = ""; showTab("bugun"); }, 900);
+    setTimeout(() => { $("status").textContent = ""; closeSheets(); showTab("bugun"); }, 900);
   }
 };
 function resetForm() {
@@ -194,48 +188,149 @@ function resetForm() {
   renderForm();
 }
 
-// ---------- Rota çizimi (Ekle > Koşu) ----------
-let pts = store.get("st_route", []).map(p => L.latLng(p[0], p[1]));
-let line, marks;
+// ---------- Paneller ----------
+function openSheet(id) { closeSheets(); $(id).classList.add("open"); $(id).setAttribute("aria-hidden", "false"); document.body.classList.add("sheet-open"); $(id).scrollTop = 0; }
+function closeSheets() { document.querySelectorAll(".sheet.open").forEach(s => { s.classList.remove("open"); s.setAttribute("aria-hidden", "true"); }); document.body.classList.remove("sheet-open"); }
+$("rNext").onclick = () => { calcRoute(); openSheet("runSheet"); };
+$("sheetBack").onclick = closeSheets;
+$("rRoutes").onclick = () => { renderRoutes(); openSheet("routesSheet"); };
+$("routesBack").onclick = closeSheets;
+
+// ---------- Rota çizimi ----------
+// wps: dokunduğun noktalar; segs[i]: wps[i] → wps[i+1] arasındaki çizgi (yola yapıştırılmış ya da düz)
+const R = store.get("st_route2", null);
+let wps = [], segs = [];
+if (R) { wps = R.wps.map(p => L.latLng(p[0], p[1])); segs = R.segs.map(sg => sg.map(p => L.latLng(p[0], p[1]))); }
+else { wps = store.get("st_route", []).map(p => L.latLng(p[0], p[1])); segs = wps.slice(1).map((p, i) => [wps[i], p]); }
+let snap = store.get("st_snap", true), routeToken = 0, line, marks;
+const flatRoute = () => segs.length ? segs.reduce((a, sg, i) => a.concat(i ? sg.slice(1) : sg), []) : wps.slice();
+function polyLen(arr) { let d = 0; for (let i = 1; i < arr.length; i++) d += arr[i - 1].distanceTo(arr[i]); return d; }
+function routeMeters() { return segs.reduce((d, sg) => d + polyLen(sg), 0); }
+
+// Harita, üst başlık ile alttaki düğmeler arasındaki alanı doldursun
+function sizeMap() {
+  const top = document.querySelector(".top"), h = top ? top.getBoundingClientRect().bottom : 100;
+  document.documentElement.style.setProperty("--mapH", Math.max(300, window.innerHeight - h - 210) + "px");
+}
+window.addEventListener("resize", () => { sizeMap(); if (map) map.invalidateSize(); });
 function initMap() {
+  sizeMap();
   if (map) { setTimeout(() => map.invalidateSize(), 60); return; }
   map = L.map("map", { zoomControl: true }).setView([39.8913, 32.7830], 15);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
   line = L.polyline([], { color: "#1c1512", weight: 5, opacity: .9 }).addTo(map);
   marks = L.layerGroup().addTo(map);
-  map.on("click", e => { pts.push(e.latlng); drawRoute(); });
-  if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [30, 30] });
+  map.on("click", e => addPoint(e.latlng));
+  if (wps.length) map.fitBounds(L.latLngBounds(flatRoute()), { padding: [30, 30] });
   drawRoute();
   setTimeout(() => map.invalidateSize(), 60);
 }
-function routeMeters() { let d = 0; for (let i = 1; i < pts.length; i++) d += pts[i - 1].distanceTo(pts[i]); return d; }
+function note(msg) { const n = $("mapNote"); n.textContent = msg; n.hidden = !msg; clearTimeout(note.t); if (msg) note.t = setTimeout(() => n.hidden = true, 3500); }
+
+// OSRM yaya rotası: iki nokta arasındaki yürüyüş/kaldırım/patika yolunu döndürür
+async function snapPath(a, b) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 7000);
+  try {
+    const url = `https://routing.openstreetmap.de/routed-foot/route/v1/foot/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`;
+    const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw 0;
+    const j = await r.json(); const c = j.routes && j.routes[0] && j.routes[0].geometry.coordinates;
+    if (!c || c.length < 2) throw 0;
+    const path = c.map(([lng, lat]) => L.latLng(lat, lng));
+    // Yol, dokunulan noktalardan çok uzaksa (ör. yol yoksa) düz çizgi daha doğru
+    if (path[0].distanceTo(a) > 60 || path[path.length - 1].distanceTo(b) > 60) return null;
+    return [a].concat(path, [b]);
+  } catch (e) { return null; } finally { clearTimeout(to); }
+}
+async function addPoint(ll) {
+  wps.push(ll);
+  if (wps.length > 1) {
+    const i = segs.length, a = wps[wps.length - 2], tok = ++routeToken;
+    segs.push([a, ll]); drawRoute();
+    if (snap) {
+      $("snapBtn").classList.add("busy");
+      const path = await snapPath(a, ll);
+      $("snapBtn").classList.remove("busy");
+      if (tok !== routeToken || segs[i] === undefined || segs[i][segs[i].length - 1] !== ll) return; // bu arada geri alındı
+      if (path) segs[i] = path; else note("Bu kısımda yol bulunamadı, düz çizgi kullanıldı");
+    }
+  }
+  drawRoute();
+}
 function drawRoute() {
   if (line) {
-    line.setLatLngs(pts); marks.clearLayers();
-    pts.forEach((p, i) => {
-      const first = i === 0, last = i === pts.length - 1 && i > 0;
-      L.circleMarker(p, { radius: first || last ? 8 : 4, color: "#1c1512", weight: 2, fillColor: first ? "#d98a64" : last ? "#1c1512" : "#f6ebe2", fillOpacity: 1 }).addTo(marks);
+    line.setLatLngs(flatRoute()); marks.clearLayers();
+    wps.forEach((p, i) => {
+      const first = i === 0, last = i === wps.length - 1 && i > 0;
+      L.circleMarker(p, { radius: first || last ? 8 : 5, color: "#1c1512", weight: 2, fillColor: first ? "#d98a64" : last ? "#1c1512" : "#f6ebe2", fillOpacity: 1 }).addTo(marks);
     });
   }
-  store.set("st_route", pts.map(p => [p.lat, p.lng]));
+  store.set("st_route2", { wps: wps.map(p => [p.lat, p.lng]), segs: segs.map(sg => sg.map(p => [+p.lat.toFixed(6), +p.lng.toFixed(6)])) });
   calcRoute();
   $("save").disabled = !valid();
 }
 function calcRoute() {
   const km = routeMeters() / 1000, sec = pickerSeconds(), kg = parseFloat($("rKg").value) || 0;
-  $("rDist").textContent = fmtKm(km);
+  $("rDist").textContent = $("rDistHud").textContent = fmtKm(km);
   $("rPace").textContent = km > 0 && sec > 0 ? fmtPace(sec / km) : "–";
   $("rKcal").textContent = km > 0 && kg > 0 ? Math.round(kg * km) : "–";
-  $("rUndo").disabled = $("rClear").disabled = !pts.length; $("rLoop").disabled = pts.length < 2;
+  $("rUndo").disabled = $("rClear").disabled = !wps.length; $("rLoop").disabled = wps.length < 2;
+  $("rNext").disabled = !(km > 0);
 }
-$("rUndo").onclick = () => { pts.pop(); drawRoute(); };
-$("rLoop").onclick = () => { if (pts.length > 1) { pts.push(pts[0]); drawRoute(); } };
+$("rUndo").onclick = () => { routeToken++; wps.pop(); segs.length = Math.max(0, wps.length - 1); drawRoute(); };
+$("rLoop").onclick = () => { if (wps.length > 1) addPoint(wps[0]); };
 $("rClear").onclick = () => {
   const b = $("rClear");
-  if (b.dataset.armed) { pts = []; drawRoute(); delete b.dataset.armed; b.textContent = "Temizle"; }
+  if (b.dataset.armed) { routeToken++; wps = []; segs = []; drawRoute(); delete b.dataset.armed; b.textContent = "Temizle"; }
   else { b.dataset.armed = "1"; b.textContent = "Emin misin?"; setTimeout(() => { delete b.dataset.armed; b.textContent = "Temizle"; }, 3000); }
 };
+function renderSnap() { $("snapBtn").setAttribute("aria-pressed", snap ? "true" : "false"); $("snapBtn").textContent = snap ? "Yola yapıştır: açık" : "Yola yapıştır: kapalı"; }
+$("snapBtn").onclick = () => { snap = !snap; store.set("st_snap", snap); renderSnap(); note(snap ? "Yeni noktalar yolu takip edecek" : "Yeni noktalar düz çizgiyle bağlanacak"); };
+renderSnap();
 const savedKg = store.get("st_kg", null); if (savedKg) $("rKg").value = savedKg;
+
+// ---------- Kayıtlı rotalar ----------
+let routes = store.get("st_routes_v1", []);
+const ser = arr => arr.map(p => [+p.lat.toFixed(6), +p.lng.toFixed(6)]);
+function renderRoutes() {
+  const km = routeMeters() / 1000;
+  $("saveRouteBox").hidden = !(km > 0);
+  $("routeList").innerHTML = routes.length ? "" : `<li class="empty">Henüz kayıtlı rota yok. Haritada bir rota çiz, sonra burada ad verip kaydet.</li>`;
+  routes.forEach(r => {
+    const li = document.createElement("li");
+    const load = document.createElement("button"); load.className = "opt";
+    load.innerHTML = `${r.name.replace(/[<>&]/g, "")}<small>${fmtKm(r.km)} km</small>`;
+    load.onclick = () => {
+      routeToken++;
+      wps = r.wps.map(p => L.latLng(p[0], p[1])); segs = r.segs.map(sg => sg.map(p => L.latLng(p[0], p[1])));
+      drawRoute(); closeSheets(); if (map && wps.length) map.fitBounds(L.latLngBounds(flatRoute()), { padding: [30, 30] });
+      note(`"${r.name}" yüklendi`);
+    };
+    const del = document.createElement("button"); del.className = "del"; del.textContent = "Sil";
+    del.onclick = () => {
+      if (del.dataset.armed) { routes = routes.filter(x => x.id !== r.id); store.set("st_routes_v1", routes); renderRoutes(); }
+      else { del.dataset.armed = "1"; del.textContent = "Emin misin?"; setTimeout(() => { if (del.isConnected) { delete del.dataset.armed; del.textContent = "Sil"; } }, 3000); }
+    };
+    li.append(load, del); $("routeList").append(li);
+  });
+}
+$("routeSave").onclick = () => {
+  const name = $("routeName").value.trim(); const km = routeMeters() / 1000;
+  if (!name) { $("routeName").focus(); $("routeName").placeholder = "Önce bir ad yaz"; return; }
+  if (!(km > 0)) return;
+  routes.unshift({ id: Date.now().toString(36), name, km: Math.round(km * 100) / 100, wps: ser(wps), segs: segs.map(ser) });
+  store.set("st_routes_v1", routes); $("routeName").value = ""; renderRoutes();
+};
+
+// ---------- Dinlenme günü (Özet) ----------
+document.querySelectorAll("[data-rest]").forEach(b => b.onclick = () => {
+  const date = ist(+b.dataset.rest), label = b.dataset.rest === "0" ? "Bugün" : "Dün";
+  const same = entries.filter(e => e.date === date);
+  const st = $("restStatus"); st.className = "status";
+  if (same.some(e => e.types.includes("dinlenme"))) st.textContent = `${label} zaten dinlenme günü.`;
+  else if (same.some(e => e.types.includes("gym") || e.types.includes("kosu"))) { st.className = "status err"; st.textContent = `${label} için spor kaydı var.`; }
+  else { window.ST.addEntry({ date, types: ["dinlenme"] }); st.textContent = `${label} dinlenme günü olarak işaretlendi.`; }
+  setTimeout(() => { st.textContent = ""; }, 3000);
+});
 
 // ---------- Yedek ----------
 $("bkCopy").onclick = async () => {
