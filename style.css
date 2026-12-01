@@ -226,7 +226,7 @@ html,body,button,.opt,.btn,input,select,textarea,summary,a,label{touch-action:ma
 /* Açılış ekranı */
 #splash{position:fixed;inset:0;z-index:3000;background:#d98a64;display:flex;align-items:center;justify-content:center;transition:opacity .4s ease}
 #splash.hide{opacity:0;pointer-events:none}
-.splash-logo{font:700 clamp(2.6rem,13vw,4rem)/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.05em;color:#1c1512;animation:splashIn .6s cubic-bezier(.2,.8,.2,1) both}
+.splash-logo{font:700 clamp(2.2rem,11vw,3.6rem)/1.1;text-align:center;padding:0 20px "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.05em;color:#1c1512;animation:splashIn .6s cubic-bezier(.2,.8,.2,1) both}
 .splash-logo span{font-size:.42em;vertical-align:super;margin-left:2px}
 @keyframes splashIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.splash-logo{animation:none}#splash{transition:none}}
