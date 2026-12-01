@@ -222,3 +222,15 @@ html,body,button,.opt,.btn,input,select,textarea,summary,a,label{touch-action:ma
 .laps-step span{min-width:72px;text-align:center;font-weight:300;font-size:.85rem}
 .laps-step span b{font-weight:700;font-size:1.3rem;letter-spacing:-.03em;margin-right:2px}
 .lap-pin span{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;background:#1c1512;color:#f6ebe2;font:700 .85rem "Helvetica Neue",Helvetica,Arial,sans-serif;padding:6px 10px;border-radius:999px;border:2px solid #f6ebe2;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+
+/* Açılış ekranı */
+#splash{position:fixed;inset:0;z-index:3000;background:#d98a64;display:flex;align-items:center;justify-content:center;transition:opacity .4s ease}
+#splash.hide{opacity:0;pointer-events:none}
+.splash-logo{font:700 clamp(2.6rem,13vw,4rem)/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.05em;color:#1c1512;animation:splashIn .6s cubic-bezier(.2,.8,.2,1) both}
+.splash-logo span{font-size:.42em;vertical-align:super;margin-left:2px}
+@keyframes splashIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.splash-logo{animation:none}#splash{transition:none}}
+/* Özet: yarım kalan antrenman */
+.resume{appearance:none;width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--ok);color:#f6ebe2;border:0;border-radius:var(--r);padding:12px;font:inherit;cursor:pointer;margin-top:6px}
+.resume b{font-weight:700}
+.resume span{font-weight:700;font-size:.9rem;white-space:nowrap}

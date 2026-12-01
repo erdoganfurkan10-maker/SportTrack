@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "2.4";
+const VERSION = "2.5";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -51,7 +51,6 @@ function showTab(name) {
   if (name === "bugun") renderToday();
   if (name === "gym" && window.STGym) window.STGym.render();
   if (window.STGym) window.STGym.setRail();
-  store.set("st_tab", name);
   window.scrollTo(0, 0); showNav();
 }
 $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.id === "nub") { showNav(); return; } showTab(b.dataset.tab); });
@@ -122,6 +121,9 @@ function renderToday() {
     };
     li.append(box, del); $("list").append(li);
   });
+  const cur = store.get("st_gym_current_v1", null), rb = $("gymResume");
+  rb.hidden = !cur;
+  if (cur) { rb.innerHTML = `<b>${cur.prog === "B" ? "B" : "A"} günü devam ediyor</b><span>Gym'e dön ›</span>`; rb.onclick = () => showTab("gym"); }
   const todays = byDate[today];
   $("topSub").textContent = todays ? "Bugün: " + typeLabel([...new Set(todays.flatMap(e => e.types))]) : "Bugün kayıt yok";
 }
@@ -393,6 +395,7 @@ window.ST = {
 
 // ---------- Başlat ----------
 $("version").textContent = "SportTrack sürüm " + VERSION;
-const lastTab = store.get("st_tab", "bugun");
-showTab(lastTab === "kosu" ? "kayit" : lastTab);
+// Gerçek uygulama gibi: her açılışta Özet'ten başla, kısa açılış ekranı göster
+showTab("bugun");
+setTimeout(() => { const sp = $("splash"); sp.classList.add("hide"); setTimeout(() => sp.remove(), 450); }, 850);
 }
