@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "2.3";
+const VERSION = "2.4";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -73,7 +73,7 @@ function typeLabel(t) {
 function summary(e) {
   const p = [];
   if (e.program) p.push(e.program + (e.gymCount ? " · " + e.gymCount + " hareket" : ""));
-  if (e.runType) p.push(e.runType + (e.quality ? " (" + e.quality + ")" : ""));
+  if (e.runType) p.push(e.runType + (e.quality ? " (" + e.quality + ")" : "") + (e.laps ? " · " + e.laps + " tur pist" : ""));
   if (e.km) p.push(fmtKm(e.km) + " km" + (e.seconds ? ", " + fmtDur(e.seconds) + ", " + fmtPace(e.paceSec || e.seconds / e.km) + "/km" : "") + (e.kcal ? ", " + e.kcal + " kcal" : ""));
   if (e.extra && e.extra !== "Yok") p.push(e.extra);
   if (e.note) p.push("“" + e.note + "”");
@@ -127,7 +127,7 @@ function renderToday() {
 }
 
 // ---------- KOŞU: form (alttan açılan panel) ----------
-const S = { day: 0, customDate: null, runType: null, quality: null };
+const S = { day: 0, customDate: null, runType: null };
 function press(group, btn) { group.querySelectorAll(".opt").forEach(b => b.setAttribute("aria-pressed", b === btn ? "true" : "false")); }
 function chosenDate() { return S.day === "custom" ? S.customDate : ist(S.day); }
 
@@ -154,21 +154,20 @@ $("rKg").addEventListener("input", () => { store.set("st_kg", $("rKg").value); r
 
 function valid() {
   if (S.day === "custom" && !S.customDate) return false;
-  if (!S.runType) return false; if (S.runType === "Kalite" && !S.quality) return false;
-  return routeMeters() > 0 && pickerSeconds() > 0;
+  if (!S.runType) return false;
+  return totalMeters() > 0 && pickerSeconds() > 0;
 }
 function renderForm() {
   $("customDate").hidden = S.day !== "custom";
-  $("qualStep").hidden = S.runType !== "Kalite";
   if (!$("v-kayit").hidden) initMap();
   calcRoute();
   $("save").disabled = !valid();
 }
 $("save").onclick = () => {
   if (!valid()) return;
-  const km = routeMeters() / 1000, kg = parseFloat($("rKg").value) || 0;
+  const km = totalMeters() / 1000, kg = parseFloat($("rKg").value) || 0;
   const e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: chosenDate(), types: ["kosu"], note: $("note").value.trim(), savedAt: new Date().toISOString(),
-    runType: S.runType, quality: S.runType === "Kalite" ? S.quality : null, km: Math.round(km * 100) / 100, seconds: pickerSeconds(),
+    runType: S.runType, quality: null, laps: laps || null, lapM: laps ? LAP_M : null, km: Math.round(km * 100) / 100, seconds: pickerSeconds(),
     kcal: kg > 0 ? Math.round(kg * km) : null, route: flatRoute().map(p => [+p.lat.toFixed(5), +p.lng.toFixed(5)]) };
   e.paceSec = Math.round(e.seconds / km);
   entries.push(e);
@@ -176,13 +175,13 @@ $("save").onclick = () => {
   $("status").className = "status" + (ok ? "" : " err");
   $("status").textContent = ok ? trDate(e.date) + " kaydedildi." : "Kaydedilemedi: depolama dolu ya da kapalı.";
   if (ok) {
-    wps = []; segs = []; drawRoute();
+    wps = []; segs = []; laps = 0; drawRoute();
     resetForm();
     setTimeout(() => { $("status").textContent = ""; closeSheets(); showTab("bugun"); }, 900);
   }
 };
 function resetForm() {
-  S.runType = null; S.quality = null;
+  S.runType = null;
   document.querySelectorAll("[data-group] .opt").forEach(b => b.setAttribute("aria-pressed", "false"));
   $("note").value = ""; resetPickers();
   renderForm();
@@ -202,7 +201,11 @@ const R = store.get("st_route2", null);
 let wps = [], segs = [];
 if (R) { wps = R.wps.map(p => L.latLng(p[0], p[1])); segs = R.segs.map(sg => sg.map(p => L.latLng(p[0], p[1]))); }
 else { wps = store.get("st_route", []).map(p => L.latLng(p[0], p[1])); segs = wps.slice(1).map((p, i) => [wps[i], p]); }
-let snap = store.get("st_snap", true), routeToken = 0, line, marks;
+let snap = store.get("st_snap", true), routeToken = 0, line, marks, lapMark;
+// Devrim pisti: ODTÜ Atletizm Takımı'na göre tur 400 m
+const LAP_M = 400, DEVRIM = [39.8916, 32.7855];
+let laps = (R && R.laps) || 0;
+function totalMeters() { return routeMeters() + laps * LAP_M; }
 const flatRoute = () => segs.length ? segs.reduce((a, sg, i) => a.concat(i ? sg.slice(1) : sg), []) : wps.slice();
 function polyLen(arr) { let d = 0; for (let i = 1; i < arr.length; i++) d += arr[i - 1].distanceTo(arr[i]); return d; }
 function routeMeters() { return segs.reduce((d, sg) => d + polyLen(sg), 0); }
@@ -210,7 +213,7 @@ function routeMeters() { return segs.reduce((d, sg) => d + polyLen(sg), 0); }
 // Harita, üst başlık ile alttaki düğmeler arasındaki alanı doldursun
 function sizeMap() {
   const top = document.querySelector(".top"), h = top ? top.getBoundingClientRect().bottom : 100;
-  document.documentElement.style.setProperty("--mapH", Math.max(300, window.innerHeight - h - 210) + "px");
+  document.documentElement.style.setProperty("--mapH", Math.max(300, window.innerHeight - h - 270) + "px");
 }
 window.addEventListener("resize", () => { sizeMap(); if (map) map.invalidateSize(); });
 function initMap() {
@@ -264,25 +267,37 @@ function drawRoute() {
       L.circleMarker(p, { radius: first || last ? 8 : 5, color: "#1c1512", weight: 2, fillColor: first ? "#d98a64" : last ? "#1c1512" : "#f6ebe2", fillOpacity: 1 }).addTo(marks);
     });
   }
-  store.set("st_route2", { wps: wps.map(p => [p.lat, p.lng]), segs: segs.map(sg => sg.map(p => [+p.lat.toFixed(6), +p.lng.toFixed(6)])) });
+  store.set("st_route2", { laps, wps: wps.map(p => [p.lat, p.lng]), segs: segs.map(sg => sg.map(p => [+p.lat.toFixed(6), +p.lng.toFixed(6)])) });
+  drawLaps();
   calcRoute();
   $("save").disabled = !valid();
 }
 function calcRoute() {
-  const km = routeMeters() / 1000, sec = pickerSeconds(), kg = parseFloat($("rKg").value) || 0;
+  const km = totalMeters() / 1000, sec = pickerSeconds(), kg = parseFloat($("rKg").value) || 0;
+  $("lapN").textContent = laps; $("lapMinus").disabled = !laps;
   $("rDist").textContent = $("rDistHud").textContent = fmtKm(km);
   $("rPace").textContent = km > 0 && sec > 0 ? fmtPace(sec / km) : "–";
   $("rKcal").textContent = km > 0 && kg > 0 ? Math.round(kg * km) : "–";
-  $("rUndo").disabled = $("rClear").disabled = !wps.length; $("rLoop").disabled = wps.length < 2;
+  $("rUndo").disabled = !wps.length; $("rClear").disabled = !wps.length && !laps; $("rLoop").disabled = wps.length < 2;
   $("rNext").disabled = !(km > 0);
 }
 $("rUndo").onclick = () => { routeToken++; wps.pop(); segs.length = Math.max(0, wps.length - 1); drawRoute(); };
 $("rLoop").onclick = () => { if (wps.length > 1) addPoint(wps[0]); };
 $("rClear").onclick = () => {
   const b = $("rClear");
-  if (b.dataset.armed) { routeToken++; wps = []; segs = []; drawRoute(); delete b.dataset.armed; b.textContent = "Temizle"; }
+  if (b.dataset.armed) { routeToken++; wps = []; segs = []; laps = 0; drawRoute(); delete b.dataset.armed; b.textContent = "Temizle"; }
   else { b.dataset.armed = "1"; b.textContent = "Emin misin?"; setTimeout(() => { delete b.dataset.armed; b.textContent = "Temizle"; }, 3000); }
 };
+// Pist turları: haritada Devrim'in üstünde etiket
+function drawLaps() {
+  if (!map) return;
+  if (lapMark) { map.removeLayer(lapMark); lapMark = null; }
+  if (!laps) return;
+  lapMark = L.marker(DEVRIM, { interactive: false, icon: L.divIcon({ className: "lap-pin", iconSize: null,
+    html: `<span>Devrim · ${laps} tur · ${fmtKm(laps * LAP_M / 1000)} km</span>` }) }).addTo(map);
+}
+$("lapPlus").onclick = () => { laps = Math.min(99, laps + 1); drawRoute(); if (map && laps === 1 && !wps.length) map.setView(DEVRIM, 16); };
+$("lapMinus").onclick = () => { laps = Math.max(0, laps - 1); drawRoute(); };
 function renderSnap() { $("snapBtn").setAttribute("aria-pressed", snap ? "true" : "false"); $("snapBtn").textContent = snap ? "Yola yapıştır: açık" : "Yola yapıştır: kapalı"; }
 $("snapBtn").onclick = () => { snap = !snap; store.set("st_snap", snap); renderSnap(); note(snap ? "Yeni noktalar yolu takip edecek" : "Yeni noktalar düz çizgiyle bağlanacak"); };
 renderSnap();
@@ -292,17 +307,17 @@ const savedKg = store.get("st_kg", null); if (savedKg) $("rKg").value = savedKg;
 let routes = store.get("st_routes_v1", []);
 const ser = arr => arr.map(p => [+p.lat.toFixed(6), +p.lng.toFixed(6)]);
 function renderRoutes() {
-  const km = routeMeters() / 1000;
+  const km = totalMeters() / 1000;
   $("saveRouteBox").hidden = !(km > 0);
   $("routeList").innerHTML = routes.length ? "" : `<li class="empty">Henüz kayıtlı rota yok. Haritada bir rota çiz, sonra burada ad verip kaydet.</li>`;
   routes.forEach(r => {
     const li = document.createElement("li");
     const load = document.createElement("button"); load.className = "opt";
-    load.innerHTML = `${r.name.replace(/[<>&]/g, "")}<small>${fmtKm(r.km)} km</small>`;
+    load.innerHTML = `${r.name.replace(/[<>&]/g, "")}<small>${fmtKm(r.km)} km${r.laps ? ` · ${r.laps} tur pist` : ""}</small>`;
     load.onclick = () => {
       routeToken++;
-      wps = r.wps.map(p => L.latLng(p[0], p[1])); segs = r.segs.map(sg => sg.map(p => L.latLng(p[0], p[1])));
-      drawRoute(); closeSheets(); if (map && wps.length) map.fitBounds(L.latLngBounds(flatRoute()), { padding: [30, 30] });
+      wps = r.wps.map(p => L.latLng(p[0], p[1])); segs = r.segs.map(sg => sg.map(p => L.latLng(p[0], p[1]))); laps = r.laps || 0;
+      drawRoute(); closeSheets(); if (map && !wps.length && laps) map.setView(DEVRIM, 16); if (map && wps.length) map.fitBounds(L.latLngBounds(flatRoute()), { padding: [30, 30] });
       note(`"${r.name}" yüklendi`);
     };
     const del = document.createElement("button"); del.className = "del"; del.textContent = "Sil";
@@ -314,10 +329,10 @@ function renderRoutes() {
   });
 }
 $("routeSave").onclick = () => {
-  const name = $("routeName").value.trim(); const km = routeMeters() / 1000;
+  const name = $("routeName").value.trim(); const km = totalMeters() / 1000;
   if (!name) { $("routeName").focus(); $("routeName").placeholder = "Önce bir ad yaz"; return; }
   if (!(km > 0)) return;
-  routes.unshift({ id: Date.now().toString(36), name, km: Math.round(km * 100) / 100, wps: ser(wps), segs: segs.map(ser) });
+  routes.unshift({ id: Date.now().toString(36), name, km: Math.round(km * 100) / 100, laps, wps: ser(wps), segs: segs.map(ser) });
   store.set("st_routes_v1", routes); $("routeName").value = ""; renderRoutes();
 };
 

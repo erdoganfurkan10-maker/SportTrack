@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <header class="top">
@@ -83,6 +83,10 @@
       <button class="opt" id="rClear">Temizle</button>
       <button class="opt" id="rRoutes">Rotalar</button>
     </div>
+    <div class="laps">
+      <div class="laps-l"><b>Devrim pisti</b><small>tur başı 400 m</small></div>
+      <div class="laps-step"><button id="lapMinus" aria-label="Tur azalt">−</button><span><b id="lapN">0</b> tur</span><button id="lapPlus" aria-label="Tur artır">+</button></div>
+    </div>
     <button class="btn" id="rNext" disabled>Devam</button>
   </section>
 
@@ -101,16 +105,11 @@
       <label class="box">Saniye<select id="tS"></select></label>
     </div>
     <div class="q">Tür</div>
-    <div class="chips" data-group="runType">
-      <button class="opt" data-v="Kolay" aria-pressed="false">Kolay</button>
-      <button class="opt" data-v="Uzun / ego" aria-pressed="false">Uzun</button>
-      <button class="opt" data-v="Kalite" aria-pressed="false">Kalite</button>
-      <button class="opt" data-v="Diğer" aria-pressed="false">Diğer</button>
-    </div>
-    <div class="chips" id="qualStep" data-group="quality" hidden>
-      <button class="opt" data-v="Yokuş" aria-pressed="false">Yokuş</button>
-      <button class="opt" data-v="Interval" aria-pressed="false">Interval</button>
+    <div class="chips types" data-group="runType">
+      <button class="opt" data-v="Uzun / Ego" aria-pressed="false">Uzun / Ego</button>
       <button class="opt" data-v="Tempo" aria-pressed="false">Tempo</button>
+      <button class="opt" data-v="Interval" aria-pressed="false">Interval</button>
+      <button class="opt" data-v="Yokuş" aria-pressed="false">Yokuş</button>
     </div>
     <div class="q">Gün</div>
     <div class="chips" id="dayChips">
@@ -158,7 +157,7 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="app.js?v=14"></script>
-<script src="gym.js?v=14"></script>
+<script src="app.js?v=15"></script>
+<script src="gym.js?v=15"></script>
 </body>
 </html>
