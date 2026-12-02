@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "3.4";
+const VERSION = "3.5";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -52,6 +52,7 @@ function showTab(name) {
   if (name === "gym" && window.STGym) window.STGym.render();
   if (window.STGym) window.STGym.setRail();
   window.scrollTo(0, 0); showNav();
+  if (typeof syncInd === "function") requestAnimationFrame(syncInd);
 }
 $("tabs").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return; if (b.id === "nub") { showNav(); return; }
@@ -401,6 +402,24 @@ window.ST = {
 // iOS: sayfa çapında iki parmak / çift dokunma yakınlaştırmasını engelle (harita hariç)
 ["gesturestart", "gesturechange"].forEach(t => document.addEventListener(t, e => { if (!e.target.closest || !e.target.closest("#map")) e.preventDefault(); }, { passive: false }));
 
+// ---------- Kayan seçim göstergeleri ----------
+const tabBtn = t => document.querySelector(`#tabs button[data-tab="${t}"]`);
+const segBtn = m => document.querySelector(`#runSeg button[data-mode="${m}"]`);
+function placeInd(ind, a, b, p, dragging) {
+  if (!ind || !a) return; b = b || a;
+  ind.classList.toggle("drag", !!dragging);
+  ind.style.left = (a.offsetLeft + (b.offsetLeft - a.offsetLeft) * p) + "px";
+  ind.style.width = (a.offsetWidth + (b.offsetWidth - a.offsetWidth) * p) + "px";
+  if (a !== b) { a.classList.toggle("cold", p > 0.5); b.classList.toggle("hot", p > 0.5); }
+}
+function clearHot() { document.querySelectorAll(".hot,.cold").forEach(e => e.classList.remove("hot", "cold")); }
+function syncInd() {
+  clearHot();
+  const t = document.querySelector("#tabs [aria-current]"); if (t) placeInd($("tabInd"), t, t, 0);
+  const m = document.querySelector("#runSeg [aria-selected=true]"); if (m && m.offsetWidth) placeInd($("segInd"), m, m, 0);
+}
+window.addEventListener("resize", syncInd);
+
 // ---------- Kaydırarak sayfa geçişi ----------
 // Sıra: Özet → Koşu (Kronometre) → Koşu (Rota) → Gym. Harita, kadran, paneller ve giriş alanları kendi kaydırmasını korur.
 const PAGES = [["bugun"], ["kayit", "watch"], ["kayit", "route"], ["gym"]];
@@ -454,6 +473,7 @@ function startDrag(dx) {
     if (!same && PAGES[to][0] === "kayit" && window.STWatch) window.STWatch.prepMode(PAGES[to][1]);
     const r = cur.getBoundingClientRect(), head = document.querySelector(".top").getBoundingClientRect().bottom;
     tgt.hidden = false;
+    const sm = document.querySelector("#runSeg [aria-selected=true]"); if (sm && sm.offsetWidth) placeInd($("segInd"), sm, sm, 0, true);
     Object.assign(tgt.style, same
       ? { position: "fixed", top: r.top + "px", left: r.left + "px", width: r.width + "px", zIndex: "5", pointerEvents: "none", margin: "0" }
       : { position: "fixed", top: head + "px", left: "0", right: "0", zIndex: "5", pointerEvents: "none" });
@@ -462,8 +482,12 @@ function startDrag(dx) {
   [cur, d.tgt].forEach(el => el && (el.style.willChange = "transform, filter, opacity", el.style.transition = "none"));
   return d;
 }
-function paint(d, dx) {
+function paint(d, dx, dragging = true) {
   const p = Math.min(1, Math.abs(dx) / d.W);
+  if (d.tgt) {
+    if (d.same) placeInd($("segInd"), segBtn(PAGES[d.from][1]), segBtn(PAGES[d.to][1]), p, dragging);
+    else placeInd($("tabInd"), tabBtn(PAGES[d.from][0]), tabBtn(PAGES[d.to][0]), p, dragging);
+  }
   if (!d.tgt) { d.cur.style.transform = `translateX(${dx * 0.25}px)`; return; }
   if (d.same) {
     d.cur.style.transform = `translateX(${dx}px)`;
@@ -485,14 +509,16 @@ function endDrag(d, dx, vx) {
   const done = !!d.tgt && (p > 0.4 || (Math.abs(vx) > 0.45 && Math.sign(vx) === Math.sign(dx)));
   const ease = "transform .28s cubic-bezier(.2,.8,.2,1), filter .28s ease, opacity .28s ease";
   [d.cur, d.tgt].forEach(el => el && (el.style.transition = ease));
-  requestAnimationFrame(() => paint(d, done ? -d.dir * d.W : 0));
+  requestAnimationFrame(() => paint(d, done ? -d.dir * d.W : 0, false));
   setTimeout(() => {
     clearStyles(d.cur); clearStyles(d.tgt);
     if (done) {
       const [tab, mode] = PAGES[d.to];
       if (!d.same) showTab(tab);
       if (mode && window.STWatch) window.STWatch.setMode(mode);
+      syncInd();
     } else if (d.tgt) {
+      clearHot();
       d.tgt.hidden = true;
       if (!d.same && PAGES[d.to][0] === "kayit" && window.STWatch) window.STWatch.prepMode(d.prevMode);
     }

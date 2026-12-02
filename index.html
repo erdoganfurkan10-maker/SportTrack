@@ -18,7 +18,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2)" href="icons/splash-828x1792.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="splash-box"><img class="splash-icon" src="icons/icon-512.png" alt=""><h1 class="splash-logo">SportTrack<span class="reg">®</span></h1></div></div>
@@ -77,6 +77,7 @@
   <!-- KOŞU: harita önde, bilgiler alttan açılan panelde -->
   <section class="view view-run" id="v-kayit" hidden>
     <div class="seg" id="runSeg" role="tablist">
+      <span class="ind" id="segInd" aria-hidden="true"></span>
       <button role="tab" data-mode="watch" aria-selected="true">Kronometre</button>
       <button role="tab" data-mode="route" aria-selected="false">Rota</button>
     </div>
@@ -173,6 +174,7 @@
 </main>
 
 <nav class="tabs" id="tabs">
+  <span class="ind" id="tabInd" aria-hidden="true"></span>
   <button data-tab="bugun" aria-current="page">Özet</button>
   <button data-tab="kayit">Koşu</button>
   <button data-tab="gym">Gym</button>
@@ -186,8 +188,8 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="app.js?v=25"></script>
-<script src="gym.js?v=25"></script>
-<script src="stopwatch.js?v=25"></script>
+<script src="app.js?v=26"></script>
+<script src="gym.js?v=26"></script>
+<script src="stopwatch.js?v=26"></script>
 </body>
 </html>

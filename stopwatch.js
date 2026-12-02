@@ -133,6 +133,8 @@ function setMode(m) {
   [...$("runSeg").children].forEach(b => b.setAttribute("aria-selected", b.dataset.mode === m ? "true" : "false"));
   if (m === "route") window.ST.refreshMap(); else kick();
   window.scrollTo(0, 0);
+  const sel = document.querySelector(`#runSeg [data-mode="${m}"]`), ind = $("segInd");
+  if (sel && ind && sel.offsetWidth) { ind.style.left = sel.offsetLeft + "px"; ind.style.width = sel.offsetWidth + "px"; }
 }
 $("runSeg").onclick = e => {
   const b = e.target.closest("button"); if (!b || b.dataset.mode === mode) return;

@@ -284,3 +284,17 @@ html,body,button,.opt,.btn,input,select,textarea,summary,a,label{touch-action:ma
 .xfade-in{animation:xIn .4s cubic-bezier(.2,.8,.2,1) both;will-change:opacity,filter,transform}
 @keyframes xOut{from{opacity:1;filter:blur(0);transform:none}to{opacity:.6;filter:blur(12px);transform:translateX(var(--dx,0))}}
 @keyframes xIn{from{opacity:.6;filter:blur(12px);transform:translateX(var(--dx,0))}to{opacity:1;filter:blur(0);transform:none}}
+
+/* Kayan seçim göstergesi (alt menü + Kronometre/Rota): parmakla senkron kayar */
+.tabs,.seg{position:relative}
+.tabs{position:fixed}
+.ind{position:absolute;z-index:0;top:5px;bottom:5px;left:0;width:0;border-radius:999px;background:var(--accent);pointer-events:none;transition:left .3s cubic-bezier(.2,.8,.2,1),width .3s cubic-bezier(.2,.8,.2,1)}
+.seg .ind{top:3px;bottom:3px}
+.ind.drag{transition:none}
+.tabs button,.seg button{position:relative;z-index:1}
+.tabs button[aria-current="page"],.seg button[aria-selected="true"]{background:none;margin:0}
+.tabs button[aria-current="page"]{transform:none;color:var(--accent-fg)}
+.tabs button,.seg button{transition:color .2s}
+/* Yazı, altındaki zemine göre kendiliğinden tersine döner: kapsülün üstünde açık, dışında koyu (kayarken harf harf) */
+.seg{isolation:isolate}
+.tabs button:not(.nub),.seg button,.tabs button[aria-current="page"],.seg button[aria-selected="true"]{color:#f6ebe2;mix-blend-mode:difference}
