@@ -242,3 +242,40 @@ html,body,button,.opt,.btn,input,select,textarea,summary,a,label{touch-action:ma
 /* Açılış yazısı: üst menüdeki başlığın birebir aynısı (Helvetica Bold), sadece biraz büyük */
 .splash-box h1.splash-logo{margin:0;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:700;font-size:2.4rem;letter-spacing:-.05em;line-height:1;color:#1c1512}
 .splash-box h1.splash-logo .reg{font-size:.42em;vertical-align:super;margin-left:2px}
+/* ---------- Koşu: Kronometre / Rota ---------- */
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border:var(--edge) solid var(--line);border-radius:999px;padding:3px;gap:3px}
+.seg button{appearance:none;border:0;background:none;color:var(--muted);font:700 .95rem var(--font);border-radius:999px;min-height:40px;cursor:pointer}
+.seg button[aria-selected="true"]{background:var(--accent);color:var(--accent-fg)}
+#runWatch,#runRoute{display:flex;flex-direction:column;gap:10px}
+#runWatch[hidden],#runRoute[hidden]{display:none}
+.faces{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.faces::-webkit-scrollbar{display:none}
+.face{flex:0 0 100%;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;min-height:min(84vw,340px)}
+.dial{width:min(84vw,340px);height:auto;display:block}
+.d-face{fill:var(--surface);stroke:var(--line);stroke-width:3}
+.d-tick{stroke:var(--muted);stroke-width:1;opacity:.55}
+.d-tick.mid{stroke:var(--fg);stroke-width:1.6;opacity:.8}
+.d-tick.big{stroke:var(--fg);stroke-width:2.6;opacity:1}
+.d-num{fill:var(--fg);font:700 17px "Helvetica Neue",Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline:central;letter-spacing:-.03em}
+.d-sub{fill:none;stroke:var(--line);stroke-width:1.5;opacity:.5}
+.d-sub-num{fill:var(--muted);font:700 9px "Helvetica Neue",Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline:central}
+.d-digi{fill:var(--fg);font:700 26px "Helvetica Neue",Helvetica,Arial,sans-serif;text-anchor:middle;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.d-hand{stroke:#c4572e;stroke-width:2.4;stroke-linecap:round}
+.d-hand-lap{stroke:#2f5a27;stroke-width:2.4;stroke-linecap:round}
+.d-hand-min{stroke:#c4572e;stroke-width:2.2;stroke-linecap:round}
+.d-pin{fill:#c4572e}.d-pin-in{fill:var(--surface)}.d-pin-min{fill:#c4572e}
+.digital{font:700 clamp(3.4rem,19vw,5.6rem)/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--fg);white-space:nowrap}
+.dots{display:flex;justify-content:center;gap:8px}
+.dots span{width:8px;height:8px;border-radius:50%;background:var(--line);opacity:.3;cursor:pointer}
+.dots span.on{opacity:1}
+.sw-btns{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sw-btn{appearance:none;width:84px;height:84px;border-radius:50%;font:700 1rem var(--font);cursor:pointer;color:var(--fg);background:var(--surface);border:var(--edge) solid var(--line);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--line)}
+.sw-btn:disabled{opacity:.4}
+.sw-btn.go{background:#2f5a27;border-color:#2f5a27;color:#f6ebe2;box-shadow:0 0 0 3px var(--bg),0 0 0 5px #2f5a27}
+.sw-btn.stop{background:#8a2a1a;border-color:#8a2a1a;color:#f6ebe2;box-shadow:0 0 0 3px var(--bg),0 0 0 5px #8a2a1a}
+.sw-mini{font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted);font-size:.95rem}
+.laplist{list-style:none;margin:0;padding:0;border-top:var(--inner) solid var(--line)}
+.laplist li{display:flex;justify-content:space-between;padding:10px 2px;border-bottom:1px solid color-mix(in srgb,var(--line) 30%,transparent);font-variant-numeric:tabular-nums}
+.laplist li span+span{font-weight:700}
+.laplist li.best{color:var(--ok)}
+.laplist li.worst{color:#8a2a1a}

@@ -18,7 +18,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2)" href="icons/splash-828x1792.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="splash-box"><img class="splash-icon" src="icons/icon-512.png" alt=""><h1 class="splash-logo">SportTrack<span class="reg">®</span></h1></div></div>
@@ -76,6 +76,27 @@
 
   <!-- KOŞU: harita önde, bilgiler alttan açılan panelde -->
   <section class="view view-run" id="v-kayit" hidden>
+    <div class="seg" id="runSeg" role="tablist">
+      <button role="tab" data-mode="watch" aria-selected="true">Kronometre</button>
+      <button role="tab" data-mode="route" aria-selected="false">Rota</button>
+    </div>
+
+    <div id="runWatch">
+      <div class="faces" id="faces">
+        <div class="face"><svg class="dial" id="dial" viewBox="0 0 300 300" aria-label="Analog kronometre"></svg></div>
+        <div class="face"><div class="digital" id="digital">00:00,00</div></div>
+      </div>
+      <div class="dots" id="faceDots"><span class="on"></span><span></span></div>
+      <div class="sw-btns">
+        <button class="sw-btn" id="swLeft" disabled>Tur</button>
+        <span class="sw-mini" id="swMini">00:00,00</span>
+        <button class="sw-btn go" id="swRight">Başlat</button>
+      </div>
+      <button class="btn" id="swFinish" hidden>Bitir ve rotayı çiz</button>
+      <ol class="laplist" id="lapList"></ol>
+    </div>
+
+    <div id="runRoute" hidden>
     <div class="map-wrap">
       <div id="map"></div>
       <div class="hud">
@@ -95,6 +116,7 @@
       <div class="laps-step"><button id="lapMinus" aria-label="Tur azalt">−</button><span><b id="lapN">0</b> tur</span><button id="lapPlus" aria-label="Tur artır">+</button></div>
     </div>
     <button class="btn" id="rNext" disabled>Devam</button>
+    </div>
   </section>
 
   <!-- Koşu bilgileri paneli -->
@@ -164,7 +186,8 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="app.js?v=20"></script>
-<script src="gym.js?v=20"></script>
+<script src="app.js?v=21"></script>
+<script src="gym.js?v=21"></script>
+<script src="stopwatch.js?v=21"></script>
 </body>
 </html>

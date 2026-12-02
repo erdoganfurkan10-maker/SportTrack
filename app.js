@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "2.9";
+const VERSION = "3.0";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -215,7 +215,7 @@ function routeMeters() { return segs.reduce((d, sg) => d + polyLen(sg), 0); }
 // Harita, üst başlık ile alttaki düğmeler arasındaki alanı doldursun
 function sizeMap() {
   const top = document.querySelector(".top"), h = top ? top.getBoundingClientRect().bottom : 100;
-  document.documentElement.style.setProperty("--mapH", Math.max(300, window.innerHeight - h - 270) + "px");
+  document.documentElement.style.setProperty("--mapH", Math.max(300, window.innerHeight - h - 325) + "px");
 }
 window.addEventListener("resize", () => { sizeMap(); if (map) map.invalidateSize(); });
 function initMap() {
@@ -386,6 +386,9 @@ if ("serviceWorker" in navigator) {
 // Gym modülünün kullandığı ortak fonksiyonlar
 window.ST = {
   ist,
+  // Kronometreden gelen süreyi koşu formuna yaz
+  setTime(sec) { sec = Math.max(0, Math.round(sec)); $("tH").value = String(Math.min(9, Math.floor(sec / 3600))); $("tM").value = String(Math.floor(sec % 3600 / 60)); $("tS").value = String(sec % 60); renderForm(); },
+  refreshMap() { initMap(); },
   removeGymEntry(sid) { const n = entries.length; entries = entries.filter(x => x.gymSession !== sid); if (entries.length !== n) { saveEntries(); renderToday(); } },
   addEntry(e) { entries.push(Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), savedAt: new Date().toISOString() }, e)); saveEntries(); renderToday(); }
 };
