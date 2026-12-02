@@ -279,3 +279,10 @@ html,body,button,.opt,.btn,input,select,textarea,summary,a,label{touch-action:ma
 .laplist li span+span{font-weight:700}
 .laplist li.best{color:var(--ok)}
 .laplist li.worst{color:#8a2a1a}
+/* Kaydırarak geçişte kısa kayma animasyonu */
+@media (prefers-reduced-motion:no-preference){
+  .view.slide-l{animation:slideL .28s cubic-bezier(.2,.8,.2,1)}
+  .view.slide-r{animation:slideR .28s cubic-bezier(.2,.8,.2,1)}
+}
+@keyframes slideL{from{opacity:.3;transform:translateX(36px)}to{opacity:1;transform:none}}
+@keyframes slideR{from{opacity:.3;transform:translateX(-36px)}to{opacity:1;transform:none}}

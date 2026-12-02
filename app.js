@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "3.0";
+const VERSION = "3.1";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -395,6 +395,34 @@ window.ST = {
 
 // iOS: sayfa çapında iki parmak / çift dokunma yakınlaştırmasını engelle (harita hariç)
 ["gesturestart", "gesturechange"].forEach(t => document.addEventListener(t, e => { if (!e.target.closest || !e.target.closest("#map")) e.preventDefault(); }, { passive: false }));
+
+// ---------- Kaydırarak sayfa geçişi ----------
+// Sıra: Özet → Koşu (Kronometre) → Koşu (Rota) → Gym. Harita, kadran, paneller ve giriş alanları kendi kaydırmasını korur.
+const PAGES = [["bugun"], ["kayit", "watch"], ["kayit", "route"], ["gym"]];
+function pageIndex() {
+  const tab = document.querySelector("#tabs [aria-current]")?.dataset.tab;
+  if (tab === "kayit") return window.STWatch && window.STWatch.getMode() === "route" ? 2 : 1;
+  return tab === "gym" ? 3 : 0;
+}
+function goPage(i, dir) {
+  if (i < 0 || i >= PAGES.length) return;
+  const [tab, mode] = PAGES[i];
+  showTab(tab);
+  if (mode && window.STWatch) window.STWatch.setMode(mode);
+  const v = views[tab]; v.classList.remove("slide-l", "slide-r"); void v.offsetWidth; v.classList.add(dir > 0 ? "slide-l" : "slide-r");
+}
+let sw = null;
+const NO_SWIPE = "#map, .faces, .sheet, input, select, textarea, .leaflet-container, .tabs";
+document.addEventListener("touchstart", e => {
+  if (e.touches.length !== 1 || document.body.classList.contains("sheet-open") || (e.target.closest && e.target.closest(NO_SWIPE))) { sw = null; return; }
+  const t = e.touches[0]; sw = { x: t.clientX, y: t.clientY, t: Date.now() };
+}, { passive: true });
+document.addEventListener("touchend", e => {
+  if (!sw) return;
+  const t = e.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y, dt = Date.now() - sw.t; sw = null;
+  if (dt > 700 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+  const i = pageIndex(); goPage(dx < 0 ? i + 1 : i - 1, dx < 0 ? 1 : -1);
+}, { passive: true });
 
 // ---------- Başlat ----------
 $("version").textContent = "SportTrack sürüm " + VERSION;

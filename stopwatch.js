@@ -126,7 +126,9 @@ faces.addEventListener("scroll", () => {
 $("faceDots").onclick = e => { const k = [...$("faceDots").children].indexOf(e.target); if (k >= 0) faces.scrollTo({ left: k * faces.clientWidth, behavior: "smooth" }); };
 
 // ---------- Kronometre / Rota geçişi ----------
+let mode = "watch";
 function setMode(m) {
+  mode = m;
   $("runWatch").hidden = m !== "watch"; $("runRoute").hidden = m !== "route";
   [...$("runSeg").children].forEach(b => b.setAttribute("aria-selected", b.dataset.mode === m ? "true" : "false"));
   if (m === "route") window.ST.refreshMap(); else kick();
@@ -143,5 +145,5 @@ function tick() {
 setInterval(() => { if (running()) tick(); }, 1000);
 
 setMode("watch"); renderButtons(); kick(); tick();
-window.STWatch = { tick };
+window.STWatch = { tick, setMode, getMode: () => mode };
 }
