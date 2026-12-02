@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "3.5";
+const VERSION = "3.6";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -460,14 +460,23 @@ function goPage(i, dir) {
 // ---------- Parmağı takip eden sürükleme geçişi ----------
 // Özet ⇄ Koşu ⇄ Gym: sürüklerken iki sayfa üst üste; ilk yarıda mevcut sayfa net, gelen bulanık, ikinci yarıda tersi.
 // Kronometre ⇄ Rota: bulanıklık yok, sayfalar yan yana kayar.
-const NO_SWIPE = "#map, .faces, .sheet, input, select, textarea, .leaflet-container, .tabs";
-let drag = null;
+const NO_SWIPE = "#map, .faces, .sheet, input, select, textarea, .leaflet-container, .nub";
+let drag = null, suppressClick = 0;
 const validPage = i => i >= 0 && i < PAGES.length;
-function startDrag(dx) {
-  const from = pageIndex(), dir = dx < 0 ? 1 : -1, to = from + dir;
+const TAB_ORDER = ["bugun", "kayit", "gym"];
+// zone: "page" (sayfada kaydırma), "tabs" (alt menü kapsülü), "seg" (Kronometre/Rota düğmesi)
+function targetFor(zone, from, dx) {
+  if (zone === "page") return from + (dx < 0 ? 1 : -1);
+  if (zone === "seg") { if (from !== 1 && from !== 2) return -1; const to = dx > 0 ? 2 : 1; return to === from ? -1 : to; }
+  const ti = TAB_ORDER.indexOf(PAGES[from][0]) + (dx > 0 ? 1 : -1), t = TAB_ORDER[ti];
+  if (!t) return -1;
+  return t === "bugun" ? 0 : t === "gym" ? 3 : (window.STWatch && window.STWatch.getMode() === "route" ? 2 : 1);
+}
+function startDrag(dx, zone) {
+  const from = pageIndex(), to = targetFor(zone, from, dx), dir = to > from ? 1 : -1;
   const same = validPage(to) && PAGES[to][0] === PAGES[from][0];
   const cur = pageEl(from, same);
-  const d = { from, to, dir, same, cur, tgt: null, W: window.innerWidth, prevMode: window.STWatch ? window.STWatch.getMode() : null };
+  const d = { zone, from, to, dir, same, cur, tgt: null, W: window.innerWidth, span: window.innerWidth, prevMode: window.STWatch ? window.STWatch.getMode() : null };
   if (validPage(to)) {
     const tgt = pageEl(to, same);
     if (!same && PAGES[to][0] === "kayit" && window.STWatch) window.STWatch.prepMode(PAGES[to][1]);
@@ -478,38 +487,42 @@ function startDrag(dx) {
       ? { position: "fixed", top: r.top + "px", left: r.left + "px", width: r.width + "px", zIndex: "5", pointerEvents: "none", margin: "0" }
       : { position: "fixed", top: head + "px", left: "0", right: "0", zIndex: "5", pointerEvents: "none" });
     d.tgt = tgt;
+    // Menüde kaydırırken: kapsül parmağın altında kalsın (mesafe = iki düğme arası)
+    if (zone !== "page") {
+      const a = same ? segBtn(PAGES[from][1]) : tabBtn(PAGES[from][0]), b2 = same ? segBtn(PAGES[to][1]) : tabBtn(PAGES[to][0]);
+      d.span = Math.max(40, Math.abs(b2.offsetLeft - a.offsetLeft));
+    }
   }
   [cur, d.tgt].forEach(el => el && (el.style.willChange = "transform, filter, opacity", el.style.transition = "none"));
   return d;
 }
-function paint(d, dx, dragging = true) {
-  const p = Math.min(1, Math.abs(dx) / d.W);
-  if (d.tgt) {
-    if (d.same) placeInd($("segInd"), segBtn(PAGES[d.from][1]), segBtn(PAGES[d.to][1]), p, dragging);
-    else placeInd($("tabInd"), tabBtn(PAGES[d.from][0]), tabBtn(PAGES[d.to][0]), p, dragging);
-  }
-  if (!d.tgt) { d.cur.style.transform = `translateX(${dx * 0.25}px)`; return; }
+// prog: 0 = mevcut sayfa, 1 = hedef sayfa
+function progressOf(d, dx) { const sgn = d.zone === "page" ? -d.dir : d.dir; return Math.max(0, Math.min(1, (dx * sgn) / d.span)); }
+function paint(d, prog, dragging = true) {
+  const p = prog, x = -d.dir * p * d.W;
+  if (d.same) placeInd($("segInd"), segBtn(PAGES[d.from][1]), segBtn(PAGES[d.to][1]), p, dragging);
+  else placeInd($("tabInd"), tabBtn(PAGES[d.from][0]), tabBtn(PAGES[d.to][0]), p, dragging);
   if (d.same) {
-    d.cur.style.transform = `translateX(${dx}px)`;
-    d.tgt.style.transform = `translateX(${d.dir * d.W + dx}px)`;
+    d.cur.style.transform = `translateX(${x}px)`;
+    d.tgt.style.transform = `translateX(${d.dir * d.W + x}px)`;
   } else {
-    d.cur.style.transform = `translateX(${dx}px)`;
     // Eğri: ilk yarıda mevcut sayfa belirgin şekilde net kalır, ikinci yarıda gelen sayfa netleşir
     const pc = p * p * (3 - 2 * p);
+    d.cur.style.transform = `translateX(${x}px)`;
     d.cur.style.filter = `blur(${(12 * pc).toFixed(1)}px)`;
     d.cur.style.opacity = (1 - 0.4 * pc).toFixed(3);
-    d.tgt.style.transform = `translateX(${(d.dir * d.W + dx).toFixed(1)}px)`;
+    d.tgt.style.transform = `translateX(${(d.dir * d.W + x).toFixed(1)}px)`;
     d.tgt.style.filter = `blur(${(12 * (1 - pc)).toFixed(1)}px)`;
     d.tgt.style.opacity = (0.6 + 0.4 * pc).toFixed(3);
   }
 }
+function rubber(d, dx) { if (d.zone === "page") d.cur.style.transform = `translateX(${dx * 0.25}px)`; }
 function clearStyles(el) { if (!el) return; ["transform", "filter", "opacity", "transition", "willChange", "position", "top", "left", "right", "width", "zIndex", "pointerEvents", "margin"].forEach(k => el.style[k] = ""); }
-function endDrag(d, dx, vx) {
-  const p = Math.abs(dx) / d.W;
-  const done = !!d.tgt && (p > 0.4 || (Math.abs(vx) > 0.45 && Math.sign(vx) === Math.sign(dx)));
+function endDrag(d, prog, vprog) {
+  const done = !!d.tgt && (prog > 0.4 || vprog > 0.45 / (d.span / d.W) && prog > 0.05);
   const ease = "transform .28s cubic-bezier(.2,.8,.2,1), filter .28s ease, opacity .28s ease";
   [d.cur, d.tgt].forEach(el => el && (el.style.transition = ease));
-  requestAnimationFrame(() => paint(d, done ? -d.dir * d.W : 0, false));
+  requestAnimationFrame(() => { if (d.tgt) paint(d, done ? 1 : 0, false); else d.cur.style.transform = ""; });
   setTimeout(() => {
     clearStyles(d.cur); clearStyles(d.tgt);
     if (done) {
@@ -518,7 +531,7 @@ function endDrag(d, dx, vx) {
       if (mode && window.STWatch) window.STWatch.setMode(mode);
       syncInd();
     } else if (d.tgt) {
-      clearHot();
+      clearHot(); syncInd();
       d.tgt.hidden = true;
       if (!d.same && PAGES[d.to][0] === "kayit" && window.STWatch) window.STWatch.prepMode(d.prevMode);
     }
@@ -526,8 +539,10 @@ function endDrag(d, dx, vx) {
 }
 document.addEventListener("touchstart", e => {
   if (drag && drag.busy) return;
-  if (e.touches.length !== 1 || document.body.classList.contains("sheet-open") || (e.target.closest && e.target.closest(NO_SWIPE))) { drag = null; return; }
-  const t = e.touches[0]; drag = { x0: t.clientX, y0: t.clientY, lx: t.clientX, lt: Date.now(), vx: 0, d: null, dead: false };
+  const tg = e.target.closest ? e.target : null;
+  if (e.touches.length !== 1 || document.body.classList.contains("sheet-open") || (tg && tg.closest(NO_SWIPE)) || (tg && tg.closest(".tabs.away"))) { drag = null; return; }
+  const zone = tg && tg.closest("#tabs") ? "tabs" : tg && tg.closest("#runSeg") ? "seg" : "page";
+  const t = e.touches[0]; drag = { zone, x0: t.clientX, y0: t.clientY, lx: t.clientX, lt: Date.now(), vx: 0, d: null, dead: false };
 }, { passive: true });
 document.addEventListener("touchmove", e => {
   if (!drag || drag.dead) return;
@@ -535,18 +550,26 @@ document.addEventListener("touchmove", e => {
   if (!drag.d) {
     if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag.dead = true; return; }
     if (Math.abs(dx) < 10) return;
-    drag.d = startDrag(dx);
+    const d = startDrag(dx, drag.zone);
+    if (!d.tgt && drag.zone !== "page") { clearStyles(d.cur); drag.dead = true; return; }
+    drag.d = d;
   }
   e.preventDefault();
   const now = Date.now(); drag.vx = (t.clientX - drag.lx) / Math.max(1, now - drag.lt); drag.lx = t.clientX; drag.lt = now;
-  drag.dx = dx; paint(drag.d, dx);
+  drag.dx = dx;
+  if (drag.d.tgt) { drag.prog = progressOf(drag.d, dx); paint(drag.d, drag.prog); } else rubber(drag.d, dx);
 }, { passive: false });
-document.addEventListener("touchend", () => {
+function finishTouch(cancel) {
   if (!drag || !drag.d) { drag = null; return; }
-  const g = drag; g.busy = true; endDrag(g.d, g.dx || 0, g.vx);
+  const g = drag; g.busy = true; suppressClick = Date.now();
+  const sgn = g.d.zone === "page" ? -g.d.dir : g.d.dir;
+  endDrag(g.d, cancel ? 0 : (g.prog || 0), cancel ? 0 : g.vx * sgn);
   setTimeout(() => { if (drag === g) drag = null; }, 300);
-}, { passive: true });
-document.addEventListener("touchcancel", () => { if (drag && drag.d) { const g = drag; g.busy = true; endDrag(g.d, 0, 0); setTimeout(() => { if (drag === g) drag = null; }, 300); } }, { passive: true });
+}
+document.addEventListener("touchend", () => finishTouch(false), { passive: true });
+document.addEventListener("touchcancel", () => finishTouch(true), { passive: true });
+// Sürüklemeden sonra gelen tıklamayı yut (menüde kaydırınca yanlışlıkla sekme seçilmesin)
+document.addEventListener("click", e => { if (Date.now() - suppressClick < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
 
 // ---------- Başlat ----------
 $("version").textContent = "SportTrack sürüm " + VERSION;
