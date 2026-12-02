@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "3.3";
+const VERSION = "3.4";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -424,7 +424,7 @@ function goPage(i, dir) {
     ghost = oldEl.cloneNode(true);
     ghost.removeAttribute("id"); ghost.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
     Object.assign(ghost.style, { position: "fixed", top: r.top + "px", left: r.left + "px", width: r.width + "px", margin: "0", zIndex: "50", pointerEvents: "none" });
-    ghost.style.setProperty("--dx", (dir > 0 ? -40 : 40) + "px");
+    ghost.style.setProperty("--dx", (dir > 0 ? -1 : 1) * window.innerWidth + "px");
     ghost.classList.add("xfade-out"); ghost.hidden = false;
     document.body.appendChild(ghost);
   }
@@ -432,7 +432,7 @@ function goPage(i, dir) {
   if (mode && window.STWatch) window.STWatch.setMode(mode);
   const newEl = pageEl(i, sameTab);
   if (!reduceMotion && newEl) {
-    newEl.style.setProperty("--dx", (dir > 0 ? 40 : -40) + "px");
+    newEl.style.setProperty("--dx", (dir > 0 ? 1 : -1) * window.innerWidth + "px");
     newEl.classList.remove("xfade-in"); void newEl.offsetWidth; newEl.classList.add("xfade-in");
     setTimeout(() => newEl.classList.remove("xfade-in"), 450);
   }
@@ -469,14 +469,14 @@ function paint(d, dx) {
     d.cur.style.transform = `translateX(${dx}px)`;
     d.tgt.style.transform = `translateX(${d.dir * d.W + dx}px)`;
   } else {
-    d.cur.style.transform = `translateX(${dx * 0.35}px)`;
+    d.cur.style.transform = `translateX(${dx}px)`;
     // Eğri: ilk yarıda mevcut sayfa belirgin şekilde net kalır, ikinci yarıda gelen sayfa netleşir
     const pc = p * p * (3 - 2 * p);
     d.cur.style.filter = `blur(${(12 * pc).toFixed(1)}px)`;
-    d.cur.style.opacity = (1 - 0.85 * pc).toFixed(3);
-    d.tgt.style.transform = `translateX(${(d.dir * d.W * 0.35 + dx * 0.35).toFixed(1)}px)`;
+    d.cur.style.opacity = (1 - 0.4 * pc).toFixed(3);
+    d.tgt.style.transform = `translateX(${(d.dir * d.W + dx).toFixed(1)}px)`;
     d.tgt.style.filter = `blur(${(12 * (1 - pc)).toFixed(1)}px)`;
-    d.tgt.style.opacity = (0.15 + 0.85 * pc).toFixed(3);
+    d.tgt.style.opacity = (0.6 + 0.4 * pc).toFixed(3);
   }
 }
 function clearStyles(el) { if (!el) return; ["transform", "filter", "opacity", "transition", "willChange", "position", "top", "left", "right", "width", "zIndex", "pointerEvents", "margin"].forEach(k => el.style[k] = ""); }

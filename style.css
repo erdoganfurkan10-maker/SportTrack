@@ -282,5 +282,5 @@ html,body,button,.opt,.btn,input,select,textarea,summary,a,label{touch-action:ma
 /* Sayfa geçişi: çıkan bulanıklaşıp silinir, gelen bulanıktan netleşir */
 .xfade-out{animation:xOut .4s cubic-bezier(.4,0,.2,1) forwards;will-change:opacity,filter,transform}
 .xfade-in{animation:xIn .4s cubic-bezier(.2,.8,.2,1) both;will-change:opacity,filter,transform}
-@keyframes xOut{from{opacity:1;filter:blur(0);transform:none}to{opacity:0;filter:blur(12px);transform:translateX(var(--dx,0)) scale(.985)}}
-@keyframes xIn{from{opacity:0;filter:blur(12px);transform:translateX(var(--dx,0)) scale(.985)}to{opacity:1;filter:blur(0);transform:none}}
+@keyframes xOut{from{opacity:1;filter:blur(0);transform:none}to{opacity:.6;filter:blur(12px);transform:translateX(var(--dx,0))}}
+@keyframes xIn{from{opacity:.6;filter:blur(12px);transform:translateX(var(--dx,0))}to{opacity:1;filter:blur(0);transform:none}}
