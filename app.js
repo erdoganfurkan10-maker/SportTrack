@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "3.1";
+const VERSION = "3.2";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -53,7 +53,11 @@ function showTab(name) {
   if (window.STGym) window.STGym.setRail();
   window.scrollTo(0, 0); showNav();
 }
-$("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.id === "nub") { showNav(); return; } showTab(b.dataset.tab); });
+$("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; if (b.id === "nub") { showNav(); return; }
+  const t = b.dataset.tab, i = t === "bugun" ? 0 : t === "gym" ? 3 : (window.STWatch && window.STWatch.getMode() === "route" ? 2 : 1);
+  if (typeof goPage === "function" && i !== pageIndex()) goPage(i); else showTab(t);
+});
 // Menü: aşağı kaydırınca sola çekilir (ucu görünür), yukarı kaydırınca, en üst/en altta ya da uca dokununca geri gelir
 const nav = $("tabs"); let lastY = window.scrollY;
 function showNav() { nav.classList.remove("away"); }
@@ -389,6 +393,7 @@ window.ST = {
   // Kronometreden gelen süreyi koşu formuna yaz
   setTime(sec) { sec = Math.max(0, Math.round(sec)); $("tH").value = String(Math.min(9, Math.floor(sec / 3600))); $("tM").value = String(Math.floor(sec % 3600 / 60)); $("tS").value = String(sec % 60); renderForm(); },
   refreshMap() { initMap(); },
+  goPage(i) { goPage(i); },
   removeGymEntry(sid) { const n = entries.length; entries = entries.filter(x => x.gymSession !== sid); if (entries.length !== n) { saveEntries(); renderToday(); } },
   addEntry(e) { entries.push(Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), savedAt: new Date().toISOString() }, e)); saveEntries(); renderToday(); }
 };
@@ -404,12 +409,34 @@ function pageIndex() {
   if (tab === "kayit") return window.STWatch && window.STWatch.getMode() === "route" ? 2 : 1;
   return tab === "gym" ? 3 : 0;
 }
+// Yumuşak geçiş: çıkan sayfa bulanıklaşıp silinirken gelen sayfa bulanıktan netleşir
+const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+function pageEl(i, sameTab) { return sameTab ? (i === 2 ? $("runRoute") : $("runWatch")) : views[PAGES[i][0]]; }
 function goPage(i, dir) {
-  if (i < 0 || i >= PAGES.length) return;
-  const [tab, mode] = PAGES[i];
-  showTab(tab);
+  const from = pageIndex();
+  if (i < 0 || i >= PAGES.length || i === from) return;
+  if (dir == null) dir = i > from ? 1 : -1;
+  const [tab, mode] = PAGES[i], sameTab = PAGES[from][0] === tab;
+  const oldEl = pageEl(from, sameTab);
+  let ghost = null;
+  if (!reduceMotion && oldEl) {
+    const r = oldEl.getBoundingClientRect();
+    ghost = oldEl.cloneNode(true);
+    ghost.removeAttribute("id"); ghost.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+    Object.assign(ghost.style, { position: "fixed", top: r.top + "px", left: r.left + "px", width: r.width + "px", margin: "0", zIndex: "50", pointerEvents: "none" });
+    ghost.style.setProperty("--dx", (dir > 0 ? -40 : 40) + "px");
+    ghost.classList.add("xfade-out"); ghost.hidden = false;
+    document.body.appendChild(ghost);
+  }
+  if (!sameTab) showTab(tab);
   if (mode && window.STWatch) window.STWatch.setMode(mode);
-  const v = views[tab]; v.classList.remove("slide-l", "slide-r"); void v.offsetWidth; v.classList.add(dir > 0 ? "slide-l" : "slide-r");
+  const newEl = pageEl(i, sameTab);
+  if (!reduceMotion && newEl) {
+    newEl.style.setProperty("--dx", (dir > 0 ? 40 : -40) + "px");
+    newEl.classList.remove("xfade-in"); void newEl.offsetWidth; newEl.classList.add("xfade-in");
+    setTimeout(() => newEl.classList.remove("xfade-in"), 450);
+  }
+  if (ghost) setTimeout(() => ghost.remove(), 420);
 }
 let sw = null;
 const NO_SWIPE = "#map, .faces, .sheet, input, select, textarea, .leaflet-container, .tabs";

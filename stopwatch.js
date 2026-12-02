@@ -114,7 +114,7 @@ $("swLeft").onclick = () => {
 };
 $("swFinish").onclick = () => {
   window.ST.setTime(elapsed() / 1000);
-  setMode("route");
+  if (window.ST.goPage) window.ST.goPage(2); else setMode("route");
 };
 
 // Kadran ↔ dijital: kaydırarak geçiş
@@ -134,7 +134,10 @@ function setMode(m) {
   if (m === "route") window.ST.refreshMap(); else kick();
   window.scrollTo(0, 0);
 }
-$("runSeg").onclick = e => { const b = e.target.closest("button"); if (b) setMode(b.dataset.mode); };
+$("runSeg").onclick = e => {
+  const b = e.target.closest("button"); if (!b || b.dataset.mode === mode) return;
+  if (window.ST && window.ST.goPage) window.ST.goPage(b.dataset.mode === "route" ? 2 : 1); else setMode(b.dataset.mode);
+};
 
 // Üst başlıkta çalışan süre
 const sub = $("topSub"); let subBase = null;
