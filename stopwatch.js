@@ -148,5 +148,10 @@ function tick() {
 setInterval(() => { if (running()) tick(); }, 1000);
 
 setMode("watch"); renderButtons(); kick(); tick();
-window.STWatch = { tick, setMode, getMode: () => mode };
+// Sürükleme önizlemesi için: sayfayı kaydırmadan sadece bölümü göster/gizle
+function prepMode(m) {
+  $("runWatch").hidden = m !== "watch"; $("runRoute").hidden = m !== "route";
+  [...$("runSeg").children].forEach(b => b.setAttribute("aria-selected", b.dataset.mode === m ? "true" : "false"));
+}
+window.STWatch = { tick, setMode, prepMode, getMode: () => mode };
 }

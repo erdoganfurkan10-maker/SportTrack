@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "3.2";
+const VERSION = "3.3";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -438,18 +438,89 @@ function goPage(i, dir) {
   }
   if (ghost) setTimeout(() => ghost.remove(), 420);
 }
-let sw = null;
+// ---------- Parmağı takip eden sürükleme geçişi ----------
+// Özet ⇄ Koşu ⇄ Gym: sürüklerken iki sayfa üst üste; ilk yarıda mevcut sayfa net, gelen bulanık, ikinci yarıda tersi.
+// Kronometre ⇄ Rota: bulanıklık yok, sayfalar yan yana kayar.
 const NO_SWIPE = "#map, .faces, .sheet, input, select, textarea, .leaflet-container, .tabs";
+let drag = null;
+const validPage = i => i >= 0 && i < PAGES.length;
+function startDrag(dx) {
+  const from = pageIndex(), dir = dx < 0 ? 1 : -1, to = from + dir;
+  const same = validPage(to) && PAGES[to][0] === PAGES[from][0];
+  const cur = pageEl(from, same);
+  const d = { from, to, dir, same, cur, tgt: null, W: window.innerWidth, prevMode: window.STWatch ? window.STWatch.getMode() : null };
+  if (validPage(to)) {
+    const tgt = pageEl(to, same);
+    if (!same && PAGES[to][0] === "kayit" && window.STWatch) window.STWatch.prepMode(PAGES[to][1]);
+    const r = cur.getBoundingClientRect(), head = document.querySelector(".top").getBoundingClientRect().bottom;
+    tgt.hidden = false;
+    Object.assign(tgt.style, same
+      ? { position: "fixed", top: r.top + "px", left: r.left + "px", width: r.width + "px", zIndex: "5", pointerEvents: "none", margin: "0" }
+      : { position: "fixed", top: head + "px", left: "0", right: "0", zIndex: "5", pointerEvents: "none" });
+    d.tgt = tgt;
+  }
+  [cur, d.tgt].forEach(el => el && (el.style.willChange = "transform, filter, opacity", el.style.transition = "none"));
+  return d;
+}
+function paint(d, dx) {
+  const p = Math.min(1, Math.abs(dx) / d.W);
+  if (!d.tgt) { d.cur.style.transform = `translateX(${dx * 0.25}px)`; return; }
+  if (d.same) {
+    d.cur.style.transform = `translateX(${dx}px)`;
+    d.tgt.style.transform = `translateX(${d.dir * d.W + dx}px)`;
+  } else {
+    d.cur.style.transform = `translateX(${dx * 0.35}px)`;
+    // Eğri: ilk yarıda mevcut sayfa belirgin şekilde net kalır, ikinci yarıda gelen sayfa netleşir
+    const pc = p * p * (3 - 2 * p);
+    d.cur.style.filter = `blur(${(12 * pc).toFixed(1)}px)`;
+    d.cur.style.opacity = (1 - 0.85 * pc).toFixed(3);
+    d.tgt.style.transform = `translateX(${(d.dir * d.W * 0.35 + dx * 0.35).toFixed(1)}px)`;
+    d.tgt.style.filter = `blur(${(12 * (1 - pc)).toFixed(1)}px)`;
+    d.tgt.style.opacity = (0.15 + 0.85 * pc).toFixed(3);
+  }
+}
+function clearStyles(el) { if (!el) return; ["transform", "filter", "opacity", "transition", "willChange", "position", "top", "left", "right", "width", "zIndex", "pointerEvents", "margin"].forEach(k => el.style[k] = ""); }
+function endDrag(d, dx, vx) {
+  const p = Math.abs(dx) / d.W;
+  const done = !!d.tgt && (p > 0.4 || (Math.abs(vx) > 0.45 && Math.sign(vx) === Math.sign(dx)));
+  const ease = "transform .28s cubic-bezier(.2,.8,.2,1), filter .28s ease, opacity .28s ease";
+  [d.cur, d.tgt].forEach(el => el && (el.style.transition = ease));
+  requestAnimationFrame(() => paint(d, done ? -d.dir * d.W : 0));
+  setTimeout(() => {
+    clearStyles(d.cur); clearStyles(d.tgt);
+    if (done) {
+      const [tab, mode] = PAGES[d.to];
+      if (!d.same) showTab(tab);
+      if (mode && window.STWatch) window.STWatch.setMode(mode);
+    } else if (d.tgt) {
+      d.tgt.hidden = true;
+      if (!d.same && PAGES[d.to][0] === "kayit" && window.STWatch) window.STWatch.prepMode(d.prevMode);
+    }
+  }, 290);
+}
 document.addEventListener("touchstart", e => {
-  if (e.touches.length !== 1 || document.body.classList.contains("sheet-open") || (e.target.closest && e.target.closest(NO_SWIPE))) { sw = null; return; }
-  const t = e.touches[0]; sw = { x: t.clientX, y: t.clientY, t: Date.now() };
+  if (drag && drag.busy) return;
+  if (e.touches.length !== 1 || document.body.classList.contains("sheet-open") || (e.target.closest && e.target.closest(NO_SWIPE))) { drag = null; return; }
+  const t = e.touches[0]; drag = { x0: t.clientX, y0: t.clientY, lx: t.clientX, lt: Date.now(), vx: 0, d: null, dead: false };
 }, { passive: true });
-document.addEventListener("touchend", e => {
-  if (!sw) return;
-  const t = e.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y, dt = Date.now() - sw.t; sw = null;
-  if (dt > 700 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
-  const i = pageIndex(); goPage(dx < 0 ? i + 1 : i - 1, dx < 0 ? 1 : -1);
+document.addEventListener("touchmove", e => {
+  if (!drag || drag.dead) return;
+  const t = e.touches[0], dx = t.clientX - drag.x0, dy = t.clientY - drag.y0;
+  if (!drag.d) {
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag.dead = true; return; }
+    if (Math.abs(dx) < 10) return;
+    drag.d = startDrag(dx);
+  }
+  e.preventDefault();
+  const now = Date.now(); drag.vx = (t.clientX - drag.lx) / Math.max(1, now - drag.lt); drag.lx = t.clientX; drag.lt = now;
+  drag.dx = dx; paint(drag.d, dx);
+}, { passive: false });
+document.addEventListener("touchend", () => {
+  if (!drag || !drag.d) { drag = null; return; }
+  const g = drag; g.busy = true; endDrag(g.d, g.dx || 0, g.vx);
+  setTimeout(() => { if (drag === g) drag = null; }, 300);
 }, { passive: true });
+document.addEventListener("touchcancel", () => { if (drag && drag.d) { const g = drag; g.busy = true; endDrag(g.d, 0, 0); setTimeout(() => { if (drag === g) drag = null; }, 300); } }, { passive: true });
 
 // ---------- Başlat ----------
 $("version").textContent = "SportTrack sürüm " + VERSION;
