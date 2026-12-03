@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "3.6";
+const VERSION = "3.8";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -414,6 +414,7 @@ function placeInd(ind, a, b, p, dragging) {
 }
 function clearHot() { document.querySelectorAll(".hot,.cold").forEach(e => e.classList.remove("hot", "cold")); }
 function syncInd() {
+  if (drag && drag.d && !drag.busy) return;
   clearHot();
   const t = document.querySelector("#tabs [aria-current]"); if (t) placeInd($("tabInd"), t, t, 0);
   const m = document.querySelector("#runSeg [aria-selected=true]"); if (m && m.offsetWidth) placeInd($("segInd"), m, m, 0);
@@ -490,14 +491,27 @@ function startDrag(dx, zone) {
     // Menüde kaydırırken: kapsül parmağın altında kalsın (mesafe = iki düğme arası)
     if (zone !== "page") {
       const a = same ? segBtn(PAGES[from][1]) : tabBtn(PAGES[from][0]), b2 = same ? segBtn(PAGES[to][1]) : tabBtn(PAGES[to][0]);
-      d.span = Math.max(40, Math.abs(b2.offsetLeft - a.offsetLeft));
+      d.span = Math.max(40, Math.abs((b2.offsetLeft + b2.offsetWidth / 2) - (a.offsetLeft + a.offsetWidth / 2)));
     }
   }
   [cur, d.tgt].forEach(el => el && (el.style.willChange = "transform, filter, opacity", el.style.transition = "none"));
   return d;
 }
 // prog: 0 = mevcut sayfa, 1 = hedef sayfa
-function progressOf(d, dx) { const sgn = d.zone === "page" ? -d.dir : d.dir; return Math.max(0, Math.min(1, (dx * sgn) / d.span)); }
+function rawProgress(d, dx) { const sgn = d.zone === "page" ? -d.dir : d.dir; return (dx * sgn) / d.span; }
+function progressOf(d, dx) { return Math.max(0, Math.min(1, rawProgress(d, dx))); }
+// Menüde zincirleme: hedefe ulaşınca anında geç ve bir sonrakine devam et; başlangıcın gerisine çekilince ters yöne dön
+function parkInd() { const t = document.querySelector("#tabs [aria-current]"); if (t) { clearHot(); placeInd($("tabInd"), t, t, 0, true); } }
+function commitInstant(d) {
+  clearStyles(d.cur); clearStyles(d.tgt);
+  const [tab, mode] = PAGES[d.to];
+  if (!d.same) showTab(tab);
+  if (mode && window.STWatch) window.STWatch.setMode(mode);
+}
+function cancelInstant(d) {
+  clearStyles(d.cur); clearStyles(d.tgt);
+  if (d.tgt) { d.tgt.hidden = true; if (!d.same && PAGES[d.to][0] === "kayit" && window.STWatch) window.STWatch.prepMode(d.prevMode); }
+}
 function paint(d, prog, dragging = true) {
   const p = prog, x = -d.dir * p * d.W;
   if (d.same) placeInd($("segInd"), segBtn(PAGES[d.from][1]), segBtn(PAGES[d.to][1]), p, dragging);
@@ -556,11 +570,38 @@ document.addEventListener("touchmove", e => {
   }
   e.preventDefault();
   const now = Date.now(); drag.vx = (t.clientX - drag.lx) / Math.max(1, now - drag.lt); drag.lx = t.clientX; drag.lt = now;
-  drag.dx = dx;
-  if (drag.d.tgt) { drag.prog = progressOf(drag.d, dx); paint(drag.d, drag.prog); } else rubber(drag.d, dx);
+  if (drag.zone === "tabs" && (drag.d.tgt || drag.d.parked)) {
+    let guard = 0;
+    while (guard++ < 4) {
+      const d = drag.d; if (d.parked) break;
+      const raw = rawProgress(d, t.clientX - drag.x0);
+      if (raw >= 1) {
+        // Hedef sekmeye ulaşıldı: geç, yeni başlangıç noktası buradan
+        const sgn = d.dir; drag.x0 += sgn * d.span; commitInstant(d);
+        const ndx = t.clientX - drag.x0; if (Math.abs(ndx) < 1) { drag.d = { tgt: null, cur: pageEl(pageIndex(), false), zone: "tabs", parked: true }; parkInd(); break; }
+        const nd = startDrag(ndx, "tabs"); if (!nd.tgt) { clearStyles(nd.cur); drag.d = { tgt: null, cur: nd.cur, zone: "tabs", parked: true }; parkInd(); break; }
+        drag.d = nd; continue;
+      }
+      if (raw < 0 && !d.parked) {
+        // Başlangıcın gerisine çekildi: ters yöndeki sekmeye dön
+        cancelInstant(d);
+        const nd = startDrag(t.clientX - drag.x0, "tabs"); if (!nd.tgt) { clearStyles(nd.cur); drag.d = { tgt: null, cur: nd.cur, zone: "tabs", parked: true }; parkInd(); break; }
+        drag.d = nd; continue;
+      }
+      break;
+    }
+    if (drag.d.parked) {
+      // Uçtaki sekmede: parmak tekrar hareket edince yeni hedef ara
+      const ndx = t.clientX - drag.x0;
+      if (Math.abs(ndx) >= 8) { const nd = startDrag(ndx, "tabs"); if (nd.tgt) drag.d = nd; else clearStyles(nd.cur); }
+    }
+  }
+  drag.dx = t.clientX - drag.x0;
+  if (drag.d.tgt) { drag.prog = progressOf(drag.d, drag.dx); paint(drag.d, drag.prog); } else rubber(drag.d, drag.dx);
 }, { passive: false });
 function finishTouch(cancel) {
   if (!drag || !drag.d) { drag = null; return; }
+  if (drag.d.parked && !drag.d.tgt) { suppressClick = Date.now(); drag = null; syncInd(); return; }
   const g = drag; g.busy = true; suppressClick = Date.now();
   const sgn = g.d.zone === "page" ? -g.d.dir : g.d.dir;
   endDrag(g.d, cancel ? 0 : (g.prog || 0), cancel ? 0 : g.vx * sgn);
