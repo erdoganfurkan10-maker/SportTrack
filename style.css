@@ -10,9 +10,9 @@
   --bg:#5a2a19; --surface:#2b1a14; --sunken:#3d2820; --fg:#f6ebe2; --muted:#ead6c8; --line:#d4b3a2;
   --accent:#f6ebe2; --accent-fg:#2b1a14; --warn:#ffa293; --ok:#9cc28a; --ok-soft:#26371f; color-scheme:dark}}
 *{box-sizing:border-box;min-width:0}
-html{background:var(--bg);height:100%;overflow:hidden}
+html{background:var(--bg);height:100%;height:100vh;height:100lvh;overflow:hidden}
 html,body{margin:0}
-body{background:var(--bg);color:var(--fg);font:300 16px/1.45 var(--font);letter-spacing:-.015em;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--fg);font:300 16px/1.45 var(--font);letter-spacing:-.015em;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;height:100%;height:100vh;height:100lvh;overflow:hidden}
 [hidden]{display:none!important}
 
 .top{position:fixed;top:0;left:0;right:0;z-index:1100;display:flex;align-items:baseline;justify-content:space-between;gap:8px;
@@ -26,7 +26,7 @@ h2{margin:0 0 10px;font-weight:700;font-size:1.6rem;letter-spacing:-.04em;line-h
 
 main{position:relative}
 /* FoodTrack gibi: her sayfa kendi kaydırma alanı, geçişte gelen sayfa hep en üstten başlar */
-.view{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;background:var(--bg);
+.view{position:fixed;top:0;left:0;right:0;bottom:auto;height:100vh;height:100lvh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;background:var(--bg);
   padding:calc(var(--headH,96px) + 8px) max(16px,env(safe-area-inset-right),calc((100% - 560px) / 2)) calc(env(safe-area-inset-bottom) + 110px) max(16px,env(safe-area-inset-left),calc((100% - 560px) / 2));
   display:flex;flex-direction:column;gap:16px}
 .view>*{flex-shrink:0}
