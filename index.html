@@ -18,7 +18,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2)" href="icons/splash-828x1792.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="splash-box"><img class="splash-icon" src="icons/icon-512.png" alt=""><h1 class="splash-logo">SportTrack<span class="reg">®</span></h1></div></div>
@@ -36,12 +36,16 @@
       <p class="muted" id="weekRange"></p>
     </div>
     <ol class="days" id="weekDays"></ol>
-    <div class="stats">
-      <div class="stat"><span class="stat-l">Gym</span><span class="stat-v" id="wGym">0</span><span class="stat-u">gün</span></div>
-      <div class="stat"><span class="stat-l">Koşu</span><span class="stat-v" id="wRun">0</span><span class="stat-u">gün</span></div>
-      <div class="stat"><span class="stat-l">Mesafe</span><span class="stat-v" id="wKm">0</span><span class="stat-u">km</span></div>
-      <div class="stat"><span class="stat-l">Ort. pace</span><span class="stat-v" id="wPace">–</span><span class="stat-u">dk/km</span></div>
+    <!-- FoodTrack kutucukları: kenarsız renk blokları -->
+    <div class="sug" id="sumCards">
+      <button class="card" data-c="gym" data-go="gym"><span class="cn">Gym</span><span class="cf"><span class="ck" id="wGym">0<small>gün</small></span><span class="cu" id="wGymU">bu hafta</span></span></button>
+      <button class="card" data-c="kosu" data-go="kayit"><span class="cn">Koşu</span><span class="cf"><span class="ck" id="wRun">0<small>gün</small></span><span class="cu" id="wRunU">bu hafta</span></span></button>
+      <button class="card" data-c="mesafe" data-go="kayit"><span class="cn">Mesafe</span><span class="cf"><span class="ck" id="wKm">0<small>km</small></span><span class="cu">bu hafta</span></span></button>
+      <button class="card" data-c="pace" data-go="kayit"><span class="cn">Pace</span><span class="cf"><span class="ck" id="wPace">–<small>/km</small></span><span class="cu">haftalık ortalama</span></span></button>
+      <button class="card" data-c="sonkosu" data-go="kayit"><span class="cn">Son koşu</span><span class="cf"><span class="ck" id="lastRun">–<small>km</small></span><span class="cu" id="lastRunU">kayıt yok</span></span></button>
+      <button class="card" data-c="songym" data-go="gym"><span class="cn">Son gym</span><span class="cf"><span class="ck" id="lastGym">–</span><span class="cu" id="lastGymU">kayıt yok</span></span></button>
     </div>
+    <p class="muted small" id="demoNote" hidden>Örnek veriyle gösteriliyor (sadece geliştirme yapıtında).</p>
     <div class="rest">
       <span class="q">Dinlenme günü</span>
       <div class="row">
@@ -188,8 +192,8 @@
 </div>
 
 <script src="vendor/leaflet.js"></script>
-<script src="app.js?v=31"></script>
-<script src="gym.js?v=31"></script>
-<script src="stopwatch.js?v=31"></script>
+<script src="app.js?v=32"></script>
+<script src="gym.js?v=32"></script>
+<script src="stopwatch.js?v=32"></script>
 </body>
 </html>

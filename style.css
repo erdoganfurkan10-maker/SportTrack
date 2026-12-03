@@ -309,3 +309,28 @@ html,body,button,.opt,.btn,input,select,textarea,summary,a,label{touch-action:ma
 .sheet{bottom:calc(100% - 100lvh)}
 .toast{bottom:calc(100% - 100lvh + env(safe-area-inset-bottom) + 80px)}
 .rail{bottom:calc(100% - 100lvh + env(safe-area-inset-bottom) + 86px)}
+
+/* ---------- Özet: FoodTrack kutucukları (kenarsız renk blokları) ---------- */
+.sug{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{appearance:none;font:inherit;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;text-align:left;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:150px;
+  background:var(--cb);color:var(--cf);border:0;border-radius:18px;padding:12px;
+  transition:transform .14s cubic-bezier(.2,.8,.2,1),filter .14s}
+.card:active{transform:scale(.95);filter:brightness(.92)}
+.card:focus-visible{outline:4px solid var(--fg);outline-offset:2px}
+.card .cn{font-weight:700;font-size:30px;letter-spacing:-.04em;line-height:1.02;text-wrap:balance}
+.card .cf{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.card .ck{font-weight:700;font-size:2.3rem;letter-spacing:-.06em;line-height:.9;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card .ck small{font-size:.32em;letter-spacing:0;font-weight:700;margin-left:3px}
+.card .cu{font-size:.8rem;font-weight:300;line-height:1.1;opacity:.85}
+[data-c=gym]{--cb:#4a2e22;--cf:#f6ebe2}
+[data-c=kosu]{--cb:#f6ebe2;--cf:#1c1512}
+[data-c=mesafe]{--cb:#8f9a6a;--cf:#1a1c12}
+[data-c=pace]{--cb:#1c1512;--cf:#f6ebe2}
+[data-c=sonkosu]{--cb:#3d4a2a;--cf:#f3efe2}
+[data-c=songym]{--cb:#d6cfb4;--cf:#1a1c12}
+@media (prefers-reduced-motion:reduce){.card{transition:none}.card:active{transform:none}}
+/* Hafta şeridi de aynı dilde: kenarsız, yumuşak köşe */
+.day{border:0;border-radius:12px;background:color-mix(in srgb,var(--surface) 55%,transparent)}
+.day.done{background:var(--accent)}
+.day.today{outline:3px solid var(--fg);outline-offset:2px}

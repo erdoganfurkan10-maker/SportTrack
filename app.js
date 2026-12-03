@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "4.0";
+const VERSION = "4.1";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -87,7 +87,28 @@ function summary(e) {
 }
 function fmtDur(sec) { const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = Math.round(sec % 60); return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`; }
 
+function shortDay(iso) {
+  const t = ist(0); if (iso === t) return "bugün"; if (iso === ist(1)) return "dün";
+  const [y, m, d] = iso.split("-"); return `${+d} ${AYLAR[+m - 1].slice(0, 3)}`;
+}
+// Özet kutuları: dokununca ilgili sayfaya geç
+document.addEventListener("click", e => {
+  const c = e.target.closest && e.target.closest("#sumCards .card"); if (!c) return;
+  const t = c.dataset.go, i = t === "gym" ? 3 : 1; if (typeof goPage === "function") goPage(i); else showTab(t);
+});
+// Geliştirme yapıtında (GitHub dışında) kayıt yoksa örnek veri göster; kaydedilmez
+if (!entries.length && !/github\.io$/.test(location.hostname) && location.hostname !== "localhost") {
+  const d = n => ist(n), now = new Date().toISOString();
+  entries = [
+    { id: "d1", date: d(0), types: ["gym"], program: "A günü", gymCount: 9, savedAt: now },
+    { id: "d2", date: d(1), types: ["kosu"], runType: "Uzun / Ego", km: 10.55, seconds: 4226, paceSec: 401, laps: 1, savedAt: now },
+    { id: "d3", date: d(2), types: ["kosu"], runType: "Tempo", km: 6.85, seconds: 2100, paceSec: 307, savedAt: now },
+    { id: "d4", date: d(3), types: ["gym"], program: "B günü", gymCount: 11, savedAt: now }
+  ];
+  window.__demo = true;
+}
 function renderToday() {
+  if (window.__demo) $("demoNote").hidden = false;
   const today = ist(0);
   const dow = (new Date(today + "T12:00:00Z").getUTCDay() + 6) % 7;
   const dates = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(today, i - dow));
@@ -110,9 +131,18 @@ function renderToday() {
     if (iso === today) cls += " today";
     return `<li class="${cls}" aria-label="${DAYN[i]}: ${mark || "kayıt yok"}"><span class="day-n">${DAYN[i]}</span><span class="day-m">${mark || (iso > today ? "" : "–")}</span></li>`;
   }).join("");
-  $("wGym").textContent = gym; $("wRun").textContent = run;
-  $("wKm").textContent = (Math.round(km * 10) / 10).toString().replace(".", ",");
-  $("wPace").textContent = kmTimed ? fmtPace(sec / kmTimed) : "–";
+  const big = (id, v, unit) => { $(id).innerHTML = `${v}${unit ? `<small>${unit}</small>` : ""}`; };
+  big("wGym", gym, "gün"); big("wRun", run, "gün");
+  big("wKm", (Math.round(km * 10) / 10).toString().replace(".", ","), "km");
+  big("wPace", kmTimed ? fmtPace(sec / kmTimed) : "–", "/km");
+  // Son koşu ve son gym kutuları
+  const byNew = (x, y) => y.date.localeCompare(x.date) || (y.savedAt || "").localeCompare(x.savedAt || "");
+  const lr = entries.filter(e => e.types.includes("kosu") && e.km).sort(byNew)[0];
+  big("lastRun", lr ? fmtKm(lr.km) : "–", "km");
+  $("lastRunU").textContent = lr ? [lr.runType, lr.seconds ? fmtDur(lr.seconds) : "", shortDay(lr.date)].filter(Boolean).join(" · ") : "kayıt yok";
+  const lg = entries.filter(e => e.types.includes("gym")).sort(byNew)[0];
+  big("lastGym", lg && lg.program ? lg.program.replace(" günü", "") : "–", lg && lg.program ? "günü" : "");
+  $("lastGymU").textContent = lg ? [lg.gymCount ? lg.gymCount + " hareket" : "", shortDay(lg.date)].filter(Boolean).join(" · ") : "kayıt yok";
   const sorted = entries.slice().sort((x, y) => y.date.localeCompare(x.date) || y.savedAt.localeCompare(x.savedAt)).slice(0, 15);
   $("list").innerHTML = sorted.length ? "" : `<li class="empty">Henüz kayıt yok. Koşu ya da Gym sekmesinden ilkini ekle.</li>`;
   sorted.forEach(e => {
