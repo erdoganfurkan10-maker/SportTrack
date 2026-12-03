@@ -349,18 +349,45 @@ html,body,button,.opt,.btn,input,select,textarea,summary,a,label{touch-action:ma
 .day.today{outline:0;background:var(--ok);border-color:var(--ok);box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--ok);opacity:1}
 .day.today .day-n,.day.today .day-m{color:var(--surface)}
 
-/* ================= Lacivert palet (deneme) =================
-   Koyu lacivert zemin; açık/koyu modda aynı (FoodTrack'teki gibi tek tema). Geri almak için bu bloğu sil. */
+/* ================= Gece laciverti + volt (deneme) =================
+   Koyu lacivert zemin, lacivert tonlarında çizgiler, beyaz yazı, tek spor vurgusu: volt (fosforlu sarı-yeşil).
+   Açık/koyu modda aynı. Geri almak için bu bloğu sil. */
 :root,:root:not([data-theme]){
-  --bg:#0f1c33; --surface:#1b2d4d; --sunken:#24395e; --fg:#eef3fa; --muted:#a9b9d0; --line:#c8d4e4;
-  --accent:#eef3fa; --accent-fg:#0f1c33; --warn:#ff8f7a; --ok:#7fd17a; --ok-soft:#1c3a2c; color-scheme:dark}
+  --bg:#070e1c; --surface:#0f1a2e; --sunken:#16243e; --fg:#f4f7fc; --muted:#8ea3c4; --line:#2a4470;
+  --accent:#d4ff3d; --accent-fg:#0a1222; --warn:#ff6b5e; --ok:#d4ff3d; --ok-soft:#1d2b12; --volt:#d4ff3d; --navy-hi:#1d355e;
+  color-scheme:dark}
 @media (prefers-color-scheme:dark){:root{
-  --bg:#0f1c33; --surface:#1b2d4d; --sunken:#24395e; --fg:#eef3fa; --muted:#a9b9d0; --line:#c8d4e4;
-  --accent:#eef3fa; --accent-fg:#0f1c33; --warn:#ff8f7a; --ok:#7fd17a; --ok-soft:#1c3a2c; color-scheme:dark}}
-#splash{background:#0f1c33}
-.splash-box h1.splash-logo,.splash-logo{color:#eef3fa}
-.resume{color:#0f1c33}
-.day.today .day-n,.day.today .day-m{color:#0f1c33}
+  --bg:#070e1c; --surface:#0f1a2e; --sunken:#16243e; --fg:#f4f7fc; --muted:#8ea3c4; --line:#2a4470;
+  --accent:#d4ff3d; --accent-fg:#0a1222; --warn:#ff6b5e; --ok:#d4ff3d; --ok-soft:#1d2b12; color-scheme:dark}}
+/* ince çerçeveler beyaz değil lacivert tonunda */
+:root{--ring:0 0 0 2px var(--bg),0 0 0 1.5px var(--line)}
+#sumCards .card,.rest-cards .card,.hist li.row-c{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--line)}
+.card .cu,.hist li.row-c .t{color:var(--muted);opacity:1}
+/* hafta şeridi: geçmiş günler lacivert, bugün volt, gelecek soluk */
+.day{background:var(--surface);border-color:var(--line)}
+.day.done{background:var(--navy-hi);border-color:var(--navy-hi)}
+.day.done .day-n,.day.done .day-m{color:var(--fg)}
+.day.today{background:var(--volt);border-color:var(--volt);box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--volt)}
+.day.today .day-n,.day.today .day-m{color:var(--accent-fg)}
+/* başlıklar beyaz, alt çizgileri lacivert */
+h2,.hist .d{text-decoration-color:var(--line)}
+.rule{border-top-color:var(--line)}
+.top{border-bottom-color:var(--line)}
+/* kronometre: volt başlat, mercan durdur */
+.sw-btn{background:var(--surface);border-color:var(--line);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--line)}
+.sw-btn.go{background:var(--volt);border-color:var(--volt);color:var(--accent-fg);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--volt)}
+.sw-btn.stop{background:var(--warn);border-color:var(--warn);color:#1a0806;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--warn)}
+.d-face{stroke:var(--line)}
+.d-hand,.d-hand-min{stroke:var(--volt)}.d-pin,.d-pin-min{fill:var(--volt)}
+.d-hand-lap{stroke:#5aa9ff}
+.laplist li.best{color:var(--volt)}.laplist li.worst{color:var(--warn)}
+/* gym: tamamlanan hareket volt */
+.tickbox.on{color:var(--accent-fg)}
+.ex.on{border-color:var(--volt)}
+/* açılış ve devam bandı */
+#splash{background:#070e1c}
+.splash-box h1.splash-logo,.splash-logo{color:#f4f7fc}
+.resume{background:var(--volt);color:var(--accent-fg)}
 /* Son kayıtlar: satır yüksekliği sabit, pencerede tam 4 satır */
 .hist.scrolly li{height:62px}
 
