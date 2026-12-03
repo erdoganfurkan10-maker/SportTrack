@@ -1,6 +1,6 @@
 // SportTrack service worker — uygulama dosyalarını önbellekte tutar, internetsiz açılışı sağlar.
 // Yeni sürüm yayınlarken CACHE adını değiştir: telefon "Yeni sürüm hazır" bildirimi gösterir.
-const CACHE = "sporttrack-v34";
+const CACHE = "sporttrack-v36";
 const SHELL = ["./", "index.html", "style.css", "app.js", "gym.js", "stopwatch.js", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png",
   "vendor/leaflet.css", "vendor/leaflet.js"];
 

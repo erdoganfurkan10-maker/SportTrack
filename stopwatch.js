@@ -134,7 +134,7 @@ function setMode(m) {
   if (m === "route") window.ST.refreshMap(); else kick();
   $("v-kayit").scrollTop = 0;
   const sel = document.querySelector(`#runSeg [data-mode="${m}"]`), ind = $("segInd");
-  if (sel && ind && sel.offsetWidth) { ind.style.left = sel.offsetLeft + "px"; ind.style.width = sel.offsetWidth + "px"; }
+  if (sel && ind && sel.offsetWidth) { if (window.buildIndLabels) window.buildIndLabels(ind); ind.style.left = sel.offsetLeft + "px"; ind.style.setProperty("--l", sel.offsetLeft + "px"); ind.style.width = sel.offsetWidth + "px"; }
 }
 $("runSeg").onclick = e => {
   const b = e.target.closest("button"); if (!b || b.dataset.mode === mode) return;

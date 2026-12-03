@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "4.3";
+const VERSION = "4.5";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -103,7 +103,11 @@ if (!entries.length && !/github\.io$/.test(location.hostname) && location.hostna
     { id: "d1", date: d(0), types: ["gym"], program: "A günü", gymCount: 9, savedAt: now },
     { id: "d2", date: d(1), types: ["kosu"], runType: "Uzun / Ego", km: 10.55, seconds: 4226, paceSec: 401, laps: 1, savedAt: now },
     { id: "d3", date: d(2), types: ["kosu"], runType: "Tempo", km: 6.85, seconds: 2100, paceSec: 307, savedAt: now },
-    { id: "d4", date: d(3), types: ["gym"], program: "B günü", gymCount: 11, savedAt: now }
+    { id: "d4", date: d(3), types: ["gym"], program: "B günü", gymCount: 11, savedAt: now },
+    { id: "d5", date: d(5), types: ["kosu"], runType: "Interval", km: 5.2, seconds: 1560, paceSec: 300, savedAt: now },
+    { id: "d6", date: d(6), types: ["dinlenme"], savedAt: now },
+    { id: "d7", date: d(7), types: ["gym"], program: "A günü", gymCount: 9, savedAt: now },
+    { id: "d8", date: d(8), types: ["kosu"], runType: "Yokuş", km: 4.1, seconds: 1500, paceSec: 366, savedAt: now }
   ];
   window.__demo = true;
 }
@@ -431,10 +435,27 @@ window.ST = {
 // ---------- Kayan seçim göstergeleri ----------
 const tabBtn = t => document.querySelector(`#tabs button[data-tab="${t}"]`);
 const segBtn = m => document.querySelector(`#runSeg button[data-mode="${m}"]`);
+// Kapsülün içine düğme yazılarının koyu kopyasını, düğmelerle aynı yere koy
+function buildIndLabels(ind) {
+  const box = ind.parentElement, key = box.offsetWidth + "x" + box.offsetHeight;
+  if (!box.offsetWidth || ind.dataset.built === key) return;
+  ind.dataset.built = key;
+  let labs = ind.querySelector(".ind-labs"); if (!labs) { labs = document.createElement("span"); labs.className = "ind-labs"; ind.appendChild(labs); }
+  labs.innerHTML = "";
+  box.querySelectorAll("button:not(.nub)").forEach(b => {
+    const l = document.createElement("span"); l.className = "ind-lab"; l.textContent = b.textContent;
+    Object.assign(l.style, { left: b.offsetLeft + "px", top: (b.offsetTop - ind.offsetTop) + "px", width: b.offsetWidth + "px", height: b.offsetHeight + "px" });
+    labs.appendChild(l);
+  });
+}
+window.buildIndLabels = buildIndLabels;
 function placeInd(ind, a, b, p, dragging) {
   if (!ind || !a) return; b = b || a;
+  buildIndLabels(ind);
   ind.classList.toggle("drag", !!dragging);
-  ind.style.left = (a.offsetLeft + (b.offsetLeft - a.offsetLeft) * p) + "px";
+  const left = a.offsetLeft + (b.offsetLeft - a.offsetLeft) * p;
+  ind.style.setProperty("--l", left + "px");
+  ind.style.left = left + "px";
   ind.style.width = (a.offsetWidth + (b.offsetWidth - a.offsetWidth) * p) + "px";
   if (a !== b) { a.classList.toggle("cold", p > 0.5); b.classList.toggle("hot", p > 0.5); }
 }
