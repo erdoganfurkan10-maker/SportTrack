@@ -313,24 +313,29 @@ html,body,button,.opt,.btn,input,select,textarea,summary,a,label{touch-action:ma
 /* ---------- Özet: FoodTrack kutucukları (kenarsız renk blokları) ---------- */
 .sug{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .card{appearance:none;font:inherit;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;text-align:left;position:relative;overflow:hidden;
-  display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:150px;
-  background:var(--cb);color:var(--cf);border:0;border-radius:18px;padding:12px;
+  display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-height:112px;
+  --cb:var(--surface);--cf:var(--fg);background:var(--cb);color:var(--cf);border:0;border-radius:16px;padding:10px 12px 11px;
   transition:transform .14s cubic-bezier(.2,.8,.2,1),filter .14s}
 .card:active{transform:scale(.95);filter:brightness(.92)}
 .card:focus-visible{outline:4px solid var(--fg);outline-offset:2px}
-.card .cn{font-weight:700;font-size:30px;letter-spacing:-.04em;line-height:1.02;text-wrap:balance}
+.card .cn{font-weight:700;font-size:24px;letter-spacing:-.04em;line-height:1.02;text-wrap:balance}
 .card .cf{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
-.card .ck{font-weight:700;font-size:2.3rem;letter-spacing:-.06em;line-height:.9;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card .ck{font-weight:700;font-size:1.9rem;letter-spacing:-.06em;line-height:.9;font-variant-numeric:tabular-nums;white-space:nowrap}
 .card .ck small{font-size:.32em;letter-spacing:0;font-weight:700;margin-left:3px}
 .card .cu{font-size:.8rem;font-weight:300;line-height:1.1;opacity:.85}
-[data-c=gym]{--cb:#4a2e22;--cf:#f6ebe2}
-[data-c=kosu]{--cb:#f6ebe2;--cf:#1c1512}
-[data-c=mesafe]{--cb:#8f9a6a;--cf:#1a1c12}
-[data-c=pace]{--cb:#1c1512;--cf:#f6ebe2}
-[data-c=sonkosu]{--cb:#3d4a2a;--cf:#f3efe2}
-[data-c=songym]{--cb:#d6cfb4;--cf:#1a1c12}
 @media (prefers-reduced-motion:reduce){.card{transition:none}.card:active{transform:none}}
-/* Hafta şeridi de aynı dilde: kenarsız, yumuşak köşe */
-.day{border:0;border-radius:12px;background:color-mix(in srgb,var(--surface) 55%,transparent)}
-.day.done{background:var(--accent)}
-.day.today{outline:3px solid var(--fg);outline-offset:2px}
+.card.sm{min-height:72px;padding:9px 12px 10px}
+.card.sm .cn{font-size:20px}
+.rest-cards{margin-top:2px}
+/* Son kayıtlar: FoodTrack "Bugün yediklerim" gibi — en fazla 4 satır görünür, içinde kaydırılır */
+.hist.scrolly{height:calc(4 * 62px + 3 * 6px);overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;
+  gap:6px;border-radius:var(--r);mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}
+.hist.scrolly li{min-height:62px;flex-shrink:0;scroll-snap-align:start}
+.hist.scrolly:not(:has(li:nth-child(5))){mask-image:none}
+.hist li.row-c{background:var(--surface);color:var(--fg);border:0;border-radius:14px;padding:6px 6px 8px 12px;align-items:center}
+.hist li.row-c .li-m{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hist li.row-c .d{font-weight:700;font-size:1.1rem;letter-spacing:-.03em;text-decoration:none}
+.hist li.row-c .t{color:inherit;opacity:.8;padding:0;margin:0;font-size:.85rem;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hist li.row-c .del{appearance:none;border:0;background:none;color:inherit;font:300 1.7rem/1 var(--font);width:44px;height:44px;cursor:pointer;opacity:.8;flex-shrink:0;min-height:0;padding:0}
+.hist li.row-c.armed .del{font:700 .85rem var(--font);opacity:1;color:var(--warn)}
+.hist .slot{border:0;background:color-mix(in srgb,var(--bg) 88%,#000);box-shadow:inset 0 3px 6px rgba(0,0,0,.22),inset 0 -1px 0 rgba(255,255,255,.18);border-radius:14px}

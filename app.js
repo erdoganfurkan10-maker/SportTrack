@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "4.1";
+const VERSION = "4.2";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -135,29 +135,23 @@ function renderToday() {
   big("wGym", gym, "gün"); big("wRun", run, "gün");
   big("wKm", (Math.round(km * 10) / 10).toString().replace(".", ","), "km");
   big("wPace", kmTimed ? fmtPace(sec / kmTimed) : "–", "/km");
-  // Son koşu ve son gym kutuları
-  const byNew = (x, y) => y.date.localeCompare(x.date) || (y.savedAt || "").localeCompare(x.savedAt || "");
-  const lr = entries.filter(e => e.types.includes("kosu") && e.km).sort(byNew)[0];
-  big("lastRun", lr ? fmtKm(lr.km) : "–", "km");
-  $("lastRunU").textContent = lr ? [lr.runType, lr.seconds ? fmtDur(lr.seconds) : "", shortDay(lr.date)].filter(Boolean).join(" · ") : "kayıt yok";
-  const lg = entries.filter(e => e.types.includes("gym")).sort(byNew)[0];
-  big("lastGym", lg && lg.program ? lg.program.replace(" günü", "") : "–", lg && lg.program ? "günü" : "");
-  $("lastGymU").textContent = lg ? [lg.gymCount ? lg.gymCount + " hareket" : "", shortDay(lg.date)].filter(Boolean).join(" · ") : "kayıt yok";
   const sorted = entries.slice().sort((x, y) => y.date.localeCompare(x.date) || y.savedAt.localeCompare(x.savedAt)).slice(0, 15);
-  $("list").innerHTML = sorted.length ? "" : `<li class="empty">Henüz kayıt yok. Koşu ya da Gym sekmesinden ilkini ekle.</li>`;
+  // FoodTrack "Bugün yediklerim" gibi: çerçevesiz satırlar, en fazla 4 satır görünür, içinde kaydırılır
+  $("list").innerHTML = "";
   sorted.forEach(e => {
-    const li = document.createElement("li");
-    const box = document.createElement("div");
-    const d = document.createElement("div"); d.className = "d"; d.textContent = trDate(e.date) + " · " + typeLabel(e.types);
-    const t = document.createElement("div"); t.className = "t"; t.textContent = summary(e);
+    const li = document.createElement("li"); li.className = "row-c";
+    const box = document.createElement("div"); box.className = "li-m";
+    const d = document.createElement("span"); d.className = "d"; d.textContent = typeLabel(e.types) + " · " + shortDay(e.date);
+    const t = document.createElement("span"); t.className = "t"; t.textContent = summary(e);
     box.append(d, t);
-    const del = document.createElement("button"); del.className = "del"; del.textContent = "Sil";
+    const del = document.createElement("button"); del.className = "del"; del.textContent = "×"; del.setAttribute("aria-label", "Sil");
     del.onclick = () => {
       if (del.dataset.armed) { entries = entries.filter(x => x.id !== e.id); saveEntries(); if (e.gymSession && window.STGym) window.STGym.removeSession(e.gymSession); renderToday(); }
-      else { del.dataset.armed = "1"; del.textContent = "Emin misin?"; setTimeout(() => { delete del.dataset.armed; del.textContent = "Sil"; }, 3000); }
+      else { del.dataset.armed = "1"; del.textContent = "Sil?"; li.classList.add("armed"); setTimeout(() => { if (del.isConnected) { delete del.dataset.armed; del.textContent = "×"; li.classList.remove("armed"); } }, 3000); }
     };
     li.append(box, del); $("list").append(li);
   });
+  $("list").insertAdjacentHTML("beforeend", Array.from({ length: Math.max(0, 4 - sorted.length) }, () => `<li class="slot" aria-hidden="true"></li>`).join(""));
   const cur = store.get("st_gym_current_v1", null), rb = $("gymResume");
   rb.hidden = !cur;
   if (cur) { rb.innerHTML = `<b>${cur.prog === "B" ? "B" : "A"} günü devam ediyor</b><span>Gym'e dön ›</span>`; rb.onclick = () => showTab("gym"); }
