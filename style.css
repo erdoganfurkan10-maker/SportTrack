@@ -302,3 +302,10 @@ html,body,button,.opt,.btn,input,select,textarea,summary,a,label{touch-action:ma
 /* Yazı, altındaki zemine göre kendiliğinden tersine döner: kapsülün üstünde açık, dışında koyu (kayarken harf harf) */
 .seg{isolation:isolate}
 .tabs button:not(.nub),.seg button,.tabs button[aria-current="page"],.seg button[aria-selected="true"]{color:#f6ebe2;mix-blend-mode:difference}
+
+/* iOS ana ekran modu: sabit öğelerin "alt"ı durum çubuğu kadar yukarıda hesaplanıyor.
+   calc(100% - 100lvh) bu farkı kapatır (fark yoksa 0). lvh desteklenmezse üstteki değer kalır. */
+.tabs{bottom:calc(100% - 100lvh + max(calc(env(safe-area-inset-bottom) - 12px),10px))}
+.sheet{bottom:calc(100% - 100lvh)}
+.toast{bottom:calc(100% - 100lvh + env(safe-area-inset-bottom) + 80px)}
+.rail{bottom:calc(100% - 100lvh + env(safe-area-inset-bottom) + 86px)}
