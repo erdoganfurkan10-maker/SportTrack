@@ -216,7 +216,7 @@ function bindSession() {
     else { b.dataset.armed = "1"; b.textContent = "Emin misin? Girilenler silinir"; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = "Antrenmanı iptal et"; } }, 3000); }
   };
 }
-function rerenderKeep(pulse) { const y = window.scrollY; render(); window.scrollTo(0, y); if (pulse) setRail(true); }
+function rerenderKeep(pulse) { const v = $("v-gym"), y = v.scrollTop; render(); v.scrollTop = y; if (pulse) setRail(true); }
 
 function finish() {
   const p = PROGRAMS[cur.prog];
@@ -230,7 +230,7 @@ function finish() {
   const s = { id: cur.id, prog: cur.prog, date: cur.date, startedAt: cur.startedAt, finishedAt: new Date().toISOString(), checks: cur.checks, note: cur.note || "", exercises };
   sessions.push(s); saveSessions();
   window.ST.addEntry({ date: cur.date, types: ["gym"], program: p.name, extra: "Yok", note: s.note, gymSession: s.id, gymCount: exercises.length });
-  cur = null; saveCur(); render(); window.scrollTo(0, 0);
+  cur = null; saveCur(); render(); $("v-gym").scrollTop = 0;
   $("gymMsg").textContent = `${p.name} kaydedildi · ${exercises.length} hareket`;
   setTimeout(() => { $("gymMsg").textContent = ""; }, 3000);
 }

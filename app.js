@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const VERSION = "3.8";
+const VERSION = "3.9";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
@@ -51,7 +51,7 @@ function showTab(name) {
   if (name === "bugun") renderToday();
   if (name === "gym" && window.STGym) window.STGym.render();
   if (window.STGym) window.STGym.setRail();
-  window.scrollTo(0, 0); showNav();
+  views[name].scrollTop = 0; showNav();
   if (typeof syncInd === "function") requestAnimationFrame(syncInd);
 }
 $("tabs").addEventListener("click", e => {
@@ -60,13 +60,15 @@ $("tabs").addEventListener("click", e => {
   if (typeof goPage === "function" && i !== pageIndex()) goPage(i); else showTab(t);
 });
 // Menü: aşağı kaydırınca sola çekilir (ucu görünür), yukarı kaydırınca, en üst/en altta ya da uca dokununca geri gelir
-const nav = $("tabs"); let lastY = window.scrollY;
+const nav = $("tabs"); let lastY = 0;
 function showNav() { nav.classList.remove("away"); }
-window.addEventListener("scroll", () => {
-  const y = window.scrollY, dy = y - lastY, atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 4;
+// Her sayfa kendi içinde kaydığı için kaydırmayı sayfa kutularından dinle
+document.addEventListener("scroll", e => {
+  const v = e.target; if (!v.classList || !v.classList.contains("view") || v.hidden) return;
+  const y = v.scrollTop, dy = y - lastY, atEnd = v.clientHeight + y >= v.scrollHeight - 4;
   if (y < 40 || atEnd || dy < -6) showNav(); else if (dy > 6) nav.classList.add("away");
   if (Math.abs(dy) > 6) lastY = y;
-}, { passive: true });
+}, { passive: true, capture: true });
 
 // ---------- BUGÜN ----------
 function typeLabel(t) {
@@ -439,6 +441,16 @@ function goPage(i, dir) {
   const [tab, mode] = PAGES[i], sameTab = PAGES[from][0] === tab;
   const oldEl = pageEl(from, sameTab);
   let ghost = null;
+  if (!reduceMotion && oldEl && !sameTab) {
+    // FoodTrack gibi: çıkan sayfa kendi yerinde (kaydırması korunarak) bulanıklaşıp kayar
+    showTab(tab); if (mode && window.STWatch) window.STWatch.setMode(mode);
+    oldEl.hidden = false; oldEl.style.zIndex = "4"; oldEl.style.pointerEvents = "none";
+    oldEl.style.setProperty("--dx", (dir > 0 ? -1 : 1) * window.innerWidth + "px"); oldEl.classList.add("xfade-out");
+    setTimeout(() => { oldEl.classList.remove("xfade-out"); oldEl.style.zIndex = ""; oldEl.style.pointerEvents = ""; if (oldEl !== views[PAGES[pageIndex()][0]]) oldEl.hidden = true; }, 420);
+    const el = views[tab]; el.style.setProperty("--dx", (dir > 0 ? 1 : -1) * window.innerWidth + "px");
+    el.classList.remove("xfade-in"); void el.offsetWidth; el.classList.add("xfade-in"); setTimeout(() => el.classList.remove("xfade-in"), 450);
+    return;
+  }
   if (!reduceMotion && oldEl) {
     const r = oldEl.getBoundingClientRect();
     ghost = oldEl.cloneNode(true);
@@ -484,9 +496,8 @@ function startDrag(dx, zone) {
     const r = cur.getBoundingClientRect(), head = document.querySelector(".top").getBoundingClientRect().bottom;
     tgt.hidden = false;
     const sm = document.querySelector("#runSeg [aria-selected=true]"); if (sm && sm.offsetWidth) placeInd($("segInd"), sm, sm, 0, true);
-    Object.assign(tgt.style, same
-      ? { position: "fixed", top: r.top + "px", left: r.left + "px", width: r.width + "px", zIndex: "5", pointerEvents: "none", margin: "0" }
-      : { position: "fixed", top: head + "px", left: "0", right: "0", zIndex: "5", pointerEvents: "none" });
+    if (same) Object.assign(tgt.style, { position: "fixed", top: r.top + "px", left: r.left + "px", width: r.width + "px", zIndex: "5", pointerEvents: "none", margin: "0" });
+    else { tgt.scrollTop = 0; Object.assign(tgt.style, { zIndex: "5", pointerEvents: "none" }); } // gelen sayfa hep en üstten
     d.tgt = tgt;
     // Menüde kaydırırken: kapsül parmağın altında kalsın (mesafe = iki düğme arası)
     if (zone !== "page") {
@@ -611,6 +622,10 @@ document.addEventListener("touchend", () => finishTouch(false), { passive: true 
 document.addEventListener("touchcancel", () => finishTouch(true), { passive: true });
 // Sürüklemeden sonra gelen tıklamayı yut (menüde kaydırınca yanlışlıkla sekme seçilmesin)
 document.addEventListener("click", e => { if (Date.now() - suppressClick < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+// Sabit başlığın yüksekliği: sayfa içerikleri bunun altından başlar
+function setHeadH() { const t = document.querySelector(".top"); if (t) document.documentElement.style.setProperty("--headH", t.offsetHeight + "px"); }
+setHeadH(); window.addEventListener("resize", setHeadH);
 
 // ---------- Başlat ----------
 $("version").textContent = "SportTrack sürüm " + VERSION;
