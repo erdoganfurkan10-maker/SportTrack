@@ -260,6 +260,12 @@ function removeSession(id) {
   render();
 }
 
-window.STGym = { setRail, render, removeSession(id) { sessions = sessions.filter(s => s.id !== id); saveSessions(); render(); } };
+function detail(id) {
+  const s = sessions.find(x => x.id === id); if (!s) return null;
+  const rows = PROGRAMS[s.prog].items.filter(i => i.type === "check" && s.checks && s.checks[i.id]).map(i => [i.name, "✓"])
+    .concat(s.exercises.map(e => { const i = ALL[e.id] || { name: e.id, unit: "kg" }; return [i.name, setsSummary(e.sets, e.unit || i.unit)]; }));
+  return { name: PROGRAMS[s.prog].name, rows, note: s.note || "" };
+}
+window.STGym = { setRail, render, detail, removeSession(id) { sessions = sessions.filter(s => s.id !== id); saveSessions(); render(); } };
 render();
 }

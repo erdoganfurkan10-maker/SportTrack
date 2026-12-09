@@ -2,6 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const VERSION = "4.6";
 
 // ---------- Depolama ----------
@@ -100,14 +101,22 @@ document.addEventListener("click", e => {
 if (!entries.length && !/github\.io$/.test(location.hostname) && location.hostname !== "localhost") {
   const d = n => ist(n), now = new Date().toISOString();
   entries = [
-    { id: "d1", date: d(0), types: ["gym"], program: "A günü", gymCount: 9, savedAt: now },
+    { id: "d1", date: d(0), types: ["gym"], program: "A günü", gymCount: 9, gymSession: "seed3", savedAt: now },
     { id: "d2", date: d(1), types: ["kosu"], runType: "Uzun / Ego", km: 10.55, seconds: 4226, paceSec: 401, laps: 1, savedAt: now },
     { id: "d3", date: d(2), types: ["kosu"], runType: "Tempo", km: 6.85, seconds: 2100, paceSec: 307, savedAt: now },
-    { id: "d4", date: d(3), types: ["gym"], program: "B günü", gymCount: 11, savedAt: now },
+    { id: "d4", date: d(3), types: ["gym"], program: "B günü", gymCount: 11, gymSession: "seed4", savedAt: now },
     { id: "d5", date: d(5), types: ["kosu"], runType: "Interval", km: 5.2, seconds: 1560, paceSec: 300, savedAt: now },
     { id: "d6", date: d(6), types: ["dinlenme"], savedAt: now },
-    { id: "d7", date: d(7), types: ["gym"], program: "A günü", gymCount: 9, savedAt: now },
-    { id: "d8", date: d(8), types: ["kosu"], runType: "Yokuş", km: 4.1, seconds: 1500, paceSec: 366, savedAt: now }
+    { id: "d7", date: d(7), types: ["gym"], program: "A günü", gymCount: 8, gymSession: "seed1", savedAt: now },
+    { id: "d8", date: d(8), types: ["kosu"], runType: "Yokuş", km: 4.1, seconds: 1500, paceSec: 366, savedAt: now },
+    { id: "d9", date: d(10), types: ["gym"], program: "B günü", gymCount: 10, gymSession: "seed2", savedAt: now },
+    { id: "d10", date: d(12), types: ["kosu"], runType: "Uzun / Ego", km: 8.3, seconds: 3150, paceSec: 380, note: "Rüzgar vardı", savedAt: now },
+    { id: "d11", date: d(15), types: ["kosu"], runType: "Tempo", km: 6.1, seconds: 1950, paceSec: 320, laps: 15, savedAt: now },
+    { id: "d12", date: d(18), types: ["gym"], program: "A günü", gymCount: 8, gymSession: "seed1", savedAt: now },
+    { id: "d13", date: d(21), types: ["kosu"], runType: "Interval", km: 5.0, seconds: 1620, paceSec: 324, savedAt: now },
+    { id: "d14", date: d(26), types: ["kosu"], runType: "Yokuş", km: 4.6, seconds: 1700, paceSec: 370, savedAt: now },
+    { id: "d15", date: d(33), types: ["gym"], program: "B günü", gymCount: 10, gymSession: "seed2", savedAt: now },
+    { id: "d16", date: d(38), types: ["kosu"], runType: "Uzun / Ego", km: 9.2, seconds: 3600, paceSec: 391, savedAt: now }
   ];
   window.__demo = true;
 }
@@ -225,6 +234,95 @@ function resetForm() {
 }
 
 // ---------- Paneller ----------
+// ---------- Geçmiş takvimi ----------
+const GUNLER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+let calRange = "month";
+const dowOf = iso => (new Date(iso + "T12:00:00Z").getUTCDay() + 6) % 7;
+function dayMark(list) {
+  const t = new Set(list.flatMap(e => e.types)), g = t.has("gym"), k = t.has("kosu");
+  if (g || k) return { mark: g && k ? "G+K" : g ? "Gym" : "Koşu", done: true };
+  return { mark: t.has("dinlenme") ? "Din." : "", done: false };
+}
+function durText(sec) { const h = Math.floor(sec / 3600), m = Math.round(sec % 3600 / 60); return h ? `${h}<small>sa</small> ${m}<small>dk</small>` : `${m}<small>dk</small>`; }
+function renderCalSum(list) {
+  let runs = 0, gyms = 0, km = 0, sec = 0;
+  list.forEach(e => { if (e.types.includes("kosu")) { runs++; km += e.km || 0; sec += e.seconds || 0; } if (e.types.includes("gym")) gyms++; });
+  const c = (n, v, u) => `<div class="card sm"><span class="cn">${n}</span><span class="cf"><span class="ck">${v}</span>${u ? `<span class="cu">${u}</span>` : ""}</span></div>`;
+  $("calSum").innerHTML = c("Koşu", runs + "<small>koşu</small>") + c("Gym", gyms + "<small>antrenman</small>")
+    + c("Mesafe", (Math.round(km * 10) / 10).toString().replace(".", ",") + "<small>km</small>", "koşu") + c("Süre", sec ? durText(sec) : "0<small>dk</small>", "koşu");
+}
+function gridHTML(cells, byDate, today) {
+  return `<div class="cal-dn">${DAYN.map(d => `<span>${d}</span>`).join("")}</div><div class="cal-grid">` + cells.map(iso => {
+    if (!iso) return `<span class="cd blank"></span>`;
+    const { mark, done } = dayMark(byDate[iso] || []);
+    const cls = "cd" + (done ? " done" : "") + (iso > today ? " future" : "") + (iso === today ? " today" : "");
+    return `<button class="${cls}" data-d="${iso}"><span class="cd-n">${+iso.slice(8)}</span><span class="cd-m">${mark}</span></button>`;
+  }).join("") + `</div><div class="cal-det" hidden></div>`;
+}
+function monthHTML(y, m, byDate, today) {
+  const first = `${y}-${pad(m)}-01`, n = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const cells = Array(dowOf(first)).fill(null).concat(Array.from({ length: n }, (_, i) => `${y}-${pad(m)}-${pad(i + 1)}`));
+  return `<section class="cal-month"><h3>${AYLAR[m - 1]} ${y}</h3>${gridHTML(cells, byDate, today)}</section>`;
+}
+function renderCal() {
+  const today = ist(0), byDate = {};
+  entries.forEach(e => (byDate[e.date] = byDate[e.date] || []).push(e));
+  document.querySelectorAll("#calSeg button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.r === calRange)));
+  let list, html;
+  if (calRange === "week") {
+    const start = addDays(today, -dowOf(today)), dates = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(start, i));
+    list = entries.filter(e => e.date >= dates[0] && e.date <= dates[6]);
+    html = `<section class="cal-month"><h3>${$("weekRange").textContent}</h3>${gridHTML(dates, byDate, today)}</section>`;
+  } else if (calRange === "month") {
+    const [y, m] = today.split("-").map(Number);
+    list = entries.filter(e => e.date.slice(0, 7) === today.slice(0, 7));
+    html = monthHTML(y, m, byDate, today);
+  } else {
+    list = entries;
+    html = [2026, 2027].map(y => `<div class="cal-year">${y}</div>` + Array.from({ length: 12 }, (_, i) => monthHTML(y, i + 1, byDate, today)).join("")).join("");
+  }
+  renderCalSum(list);
+  $("calBody").innerHTML = html;
+}
+function dayDetail(iso) {
+  const list = entries.filter(e => e.date === iso);
+  const [y, m, d] = iso.split("-");
+  let h = `<div class="det-h">${+d} ${AYLAR[+m - 1]} ${y}, ${GUNLER[dowOf(iso)]}</div>`;
+  if (!list.length) return h + `<p class="muted">Bu gün kayıt yok.</p>`;
+  list.forEach(e => {
+    if (e.types.includes("kosu")) {
+      const st = (l, v, u) => `<div><span class="stat-l">${l}</span><b>${v}</b>${u ? ` <small>${u}</small>` : ""}</div>`;
+      h += `<div class="det-card"><b class="det-t">Koşu${e.runType ? " · " + esc(e.runType) : ""}</b><div class="det-stats">`
+        + st("Mesafe", e.km ? fmtKm(e.km) : "–", "km") + st("Süre", e.seconds ? fmtDur(e.seconds) : "–", "")
+        + st("Pace", e.km && e.seconds ? fmtPace(e.paceSec || e.seconds / e.km) : "–", "/km") + `</div>`
+        + (e.laps ? `<p class="det-x">${e.laps} tur pist${e.lapM ? " · " + e.lapM + " m tur" : ""}</p>` : "")
+        + (e.kcal ? `<p class="det-x">${e.kcal} kcal</p>` : "")
+        + (e.note ? `<p class="det-x">“${esc(e.note)}”</p>` : "") + `</div>`;
+    }
+    if (e.types.includes("gym")) {
+      const g = e.gymSession && window.STGym && window.STGym.detail(e.gymSession);
+      h += `<div class="det-card"><b class="det-t">Gym · ${esc(g ? g.name : e.program || "")}</b>`
+        + (g ? `<table class="det-tab"><tbody>${g.rows.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</tbody></table>`
+             : `<p class="det-x">${e.gymCount ? e.gymCount + " hareket · " : ""}hareket ayrıntısı yok</p>`)
+        + ((g && g.note) || e.note ? `<p class="det-x">“${esc((g && g.note) || e.note)}”</p>` : "") + `</div>`;
+    }
+    if (e.types.includes("dinlenme")) h += `<div class="det-card"><b class="det-t">Dinlenme günü</b><p class="det-x">Spor yok, toparlanma.</p></div>`;
+  });
+  return h;
+}
+$("weekBtn").onclick = () => { calRange = "month"; renderCal(); openSheet("calSheet"); };
+$("calBack").onclick = closeSheets;
+$("calSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; calRange = b.dataset.r; renderCal(); };
+$("calBody").onclick = e => {
+  const b = e.target.closest(".cd[data-d]"); if (!b) return;
+  const sec = b.closest(".cal-month"), det = sec.querySelector(".cal-det"), was = b.classList.contains("sel");
+  document.querySelectorAll("#calBody .cd.sel").forEach(x => x.classList.remove("sel"));
+  document.querySelectorAll("#calBody .cal-det").forEach(x => { x.hidden = true; x.innerHTML = ""; });
+  if (was) return;
+  b.classList.add("sel"); det.innerHTML = dayDetail(b.dataset.d); det.hidden = false;
+  det.scrollIntoView({ block: "nearest", behavior: "smooth" });
+};
+
 function openSheet(id) { closeSheets(); $(id).classList.add("open"); $(id).setAttribute("aria-hidden", "false"); document.body.classList.add("sheet-open"); $(id).scrollTop = 0; }
 function closeSheets() { document.querySelectorAll(".sheet.open").forEach(s => { s.classList.remove("open"); s.setAttribute("aria-hidden", "true"); }); document.body.classList.remove("sheet-open"); }
 $("rNext").onclick = () => { calcRoute(); openSheet("runSheet"); };

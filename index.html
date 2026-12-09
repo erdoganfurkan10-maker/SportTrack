@@ -32,7 +32,7 @@
   <section class="view" id="v-bugun">
     <button class="resume" id="gymResume" hidden></button>
     <div class="week-head">
-      <h2>Bu hafta</h2>
+      <button class="week-btn" id="weekBtn" aria-haspopup="dialog"><h2>Bu hafta</h2><span class="chev" aria-hidden="true">›</span></button>
       <p class="muted" id="weekRange"></p>
     </div>
     <ol class="days" id="weekDays"></ol>
@@ -153,6 +153,18 @@
     <textarea id="note" placeholder="Not (isteğe bağlı): örn. sağ diz biraz ağrıdı"></textarea>
     <button class="btn" id="save" disabled>Kaydet</button>
     <p class="status" id="status" role="status"></p>
+  </div>
+
+  <!-- Geçmiş: zaman seçimi, toplamlar, takvim -->
+  <div class="sheet tall" id="calSheet" aria-hidden="true" role="dialog" aria-label="Geçmiş">
+    <div class="sheet-head"><button class="linkbtn" id="calBack">‹ Özet'e dön</button><b>Geçmiş</b></div>
+    <div class="seg cal-seg" id="calSeg" role="tablist">
+      <button role="tab" data-r="week" aria-selected="false">Bu hafta</button>
+      <button role="tab" data-r="month" aria-selected="true">Bu ay</button>
+      <button role="tab" data-r="all" aria-selected="false">Tüm zamanlar</button>
+    </div>
+    <div class="sug cal-sum" id="calSum"></div>
+    <div id="calBody"></div>
   </div>
 
   <!-- Kayıtlı rotalar paneli -->
