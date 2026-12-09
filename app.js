@@ -280,10 +280,17 @@ function renderCal() {
     html = monthHTML(y, m, byDate, today);
   } else {
     list = entries;
-    html = [2026, 2027].map(y => `<div class="cal-year">${y}</div>` + Array.from({ length: 12 }, (_, i) => monthHTML(y, i + 1, byDate, today)).join("")).join("");
+    // Aylar yan yana: bulunduğumuz aydan açılır, sağa/sola kaydırınca önceki/sonraki ay
+    const months = [2026, 2027].flatMap(y => Array.from({ length: 12 }, (_, i) => [y, i + 1]));
+    const n = months.length;
+    html = `<div class="cal-car" id="calCar">` + months.map(([y, m], i) => monthHTML(y, m, byDate, today)
+      .replace(`<h3>${AYLAR[m - 1]} ${y}</h3>`, `<div class="cal-mh"><h3>${AYLAR[m - 1]} ${y}</h3><span class="cal-nav">`
+        + `<button data-nav="-1" aria-label="Önceki ay"${i ? "" : " disabled"}>‹</button><button data-nav="1" aria-label="Sonraki ay"${i < n - 1 ? "" : " disabled"}>›</button></span></div>`)).join("") + `</div>`;
   }
   renderCalSum(list);
   $("calBody").innerHTML = html;
+  const car = $("calCar");
+  if (car) { const idx = (+today.slice(0, 4) - 2026) * 12 + +today.slice(5, 7) - 1; car.scrollLeft = Math.max(0, idx) * car.clientWidth; }
 }
 function dayDetail(iso) {
   const list = entries.filter(e => e.date === iso);
@@ -351,6 +358,8 @@ rMenu.onclick = e => {
 document.addEventListener("click", e => { if (rMenu.classList.contains("open") && !e.target.closest("#rangeMenu")) setMenu(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") setMenu(false); });
 $("calBody").onclick = e => {
+  const nv = e.target.closest("[data-nav]");
+  if (nv) { const car = $("calCar"); car.scrollBy({ left: +nv.dataset.nav * car.clientWidth, behavior: "smooth" }); return; }
   const b = e.target.closest(".cd[data-d]"); if (!b) return;
   const sec = b.closest(".cal-month"), det = sec.querySelector(".cal-det"), was = b.classList.contains("sel");
   document.querySelectorAll("#calBody .cd.sel").forEach(x => x.classList.remove("sel"));
@@ -653,7 +662,7 @@ function goPage(i, dir) {
 // ---------- Parmağı takip eden sürükleme geçişi ----------
 // Özet ⇄ Koşu ⇄ Gym: sürüklerken iki sayfa üst üste; ilk yarıda mevcut sayfa net, gelen bulanık, ikinci yarıda tersi.
 // Kronometre ⇄ Rota: bulanıklık yok, sayfalar yan yana kayar.
-const NO_SWIPE = "#map, .faces, .sheet, input, select, textarea, .leaflet-container, .nub";
+const NO_SWIPE = "#map, .faces, .sheet, .cal-car, input, select, textarea, .leaflet-container, .nub";
 let drag = null, suppressClick = 0;
 const validPage = i => i >= 0 && i < PAGES.length;
 const TAB_ORDER = ["bugun", "kayit", "gym"];

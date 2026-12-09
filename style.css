@@ -475,3 +475,13 @@ h2,.hist .d{text-decoration-color:var(--line)}
 @keyframes slideIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.slide-in{animation:none}}
 #v-bugun .wk[hidden]{display:none}
+
+/* Tüm kayıtlar: ay ay kaydırılan takvim */
+.cal-car{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cal-car::-webkit-scrollbar{display:none}
+.cal-car>.cal-month{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;margin-bottom:0}
+.cal-mh{display:flex;align-items:center;justify-content:space-between}
+.cal-nav{display:flex;gap:4px}
+.cal-nav button{appearance:none;border:0;background:none;color:var(--volt);font:700 2rem/1 var(--font);width:40px;height:36px;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0 0 4px}
+.cal-nav button:disabled{color:var(--line);cursor:default}
+.cal-nav button:active:not(:disabled){opacity:.6}
