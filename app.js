@@ -120,13 +120,14 @@ if (!entries.length && !/github\.io$/.test(location.hostname) && location.hostna
   ];
   window.__demo = true;
 }
+let weekText = "";
 function renderToday() {
   if (window.__demo) $("demoNote").hidden = false;
   const today = ist(0);
   const dow = (new Date(today + "T12:00:00Z").getUTCDay() + 6) % 7;
   const dates = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(today, i - dow));
   const a = dates[0].split("-"), b = dates[6].split("-");
-  $("weekRange").textContent = a[1] === b[1] ? `${+a[2]}–${+b[2]} ${AYLAR[+b[1] - 1]}` : `${+a[2]} ${AYLAR[+a[1] - 1]} – ${+b[2]} ${AYLAR[+b[1] - 1]}`;
+  weekText = a[1] === b[1] ? `${+a[2]}–${+b[2]} ${AYLAR[+b[1] - 1]}` : `${+a[2]} ${AYLAR[+a[1] - 1]} – ${+b[2]} ${AYLAR[+b[1] - 1]}`;
   const byDate = {};
   entries.forEach(e => (byDate[e.date] = byDate[e.date] || []).push(e));
   let gym = 0, run = 0, km = 0, sec = 0, kmTimed = 0;
@@ -148,6 +149,7 @@ function renderToday() {
   big("wGym", gym, "gün"); big("wRun", run, "gün");
   big("wKm", (Math.round(km * 10) / 10).toString().replace(".", ","), "km");
   big("wPace", kmTimed ? fmtPace(sec / kmTimed) : "–", "/km");
+  applyRange();
   const sorted = entries.slice().sort((x, y) => y.date.localeCompare(x.date) || y.savedAt.localeCompare(x.savedAt)).slice(0, 15);
   // FoodTrack "Bugün yediklerim" gibi: çerçevesiz satırlar, en fazla 4 satır görünür, içinde kaydırılır
   $("list").innerHTML = "";
@@ -236,7 +238,7 @@ function resetForm() {
 // ---------- Paneller ----------
 // ---------- Geçmiş takvimi ----------
 const GUNLER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
-let calRange = "month";
+let calRange = "week";
 const dowOf = iso => (new Date(iso + "T12:00:00Z").getUTCDay() + 6) % 7;
 function dayMark(list) {
   const t = new Set(list.flatMap(e => e.types)), g = t.has("gym"), k = t.has("kosu");
@@ -266,14 +268,12 @@ function monthHTML(y, m, byDate, today) {
 }
 function renderCal() {
   const today = ist(0), byDate = {};
-  $("segMonth").textContent = AYLAR[+today.slice(5, 7) - 1];
   entries.forEach(e => (byDate[e.date] = byDate[e.date] || []).push(e));
-  document.querySelectorAll("#calSeg button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.r === calRange)));
   let list, html;
   if (calRange === "week") {
     const start = addDays(today, -dowOf(today)), dates = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(start, i));
     list = entries.filter(e => e.date >= dates[0] && e.date <= dates[6]);
-    html = `<section class="cal-month"><h3>${$("weekRange").textContent}</h3>${gridHTML(dates, byDate, today)}</section>`;
+    html = `<section class="cal-month"><h3>${weekText}</h3>${gridHTML(dates, byDate, today)}</section>`;
   } else if (calRange === "month") {
     const [y, m] = today.split("-").map(Number);
     list = entries.filter(e => e.date.slice(0, 7) === today.slice(0, 7));
@@ -311,28 +311,45 @@ function dayDetail(iso) {
   });
   return h;
 }
-// "Bu hafta" başlığı: dokununca ok aşağı döner, altında zaman seçimi menüsü açılır
+// Başlık (Bu hafta / Aralık / Tüm kayıtlar): dokununca ok aşağı döner, altında diğer seçenekler açılır.
+// Seçilen başlık yukarı kayar; Bu hafta dışında altında toplamlar + takvim görünür.
 const rMenu = $("rangeMenu"), wBtn = $("weekBtn");
+function rangeInfo(r) {
+  const [y, m] = ist(0).split("-");
+  return r === "week" ? { t: "Bu hafta", s: weekText } : r === "month" ? { t: AYLAR[+m - 1], s: y } : { t: "Tüm kayıtlar", s: "2026–2027" };
+}
+function applyRange() {
+  const cur = rangeInfo(calRange);
+  $("rangeTitle").textContent = cur.t; $("weekRange").textContent = cur.s;
+  const open = rMenu.classList.contains("open");
+  rMenu.firstElementChild.innerHTML = ["week", "month", "all"].filter(r => r !== calRange).map(r => { const o = rangeInfo(r);
+    return `<button class="ro" data-r="${r}" tabindex="${open ? 0 : -1}"><h2>${o.t}</h2><p class="muted">${o.s}</p></button>`; }).join("");
+  const wk = calRange === "week";
+  document.querySelectorAll("#v-bugun .wk").forEach(el => el.hidden = !wk);
+  $("calView").hidden = wk;
+  if (!wk) renderCal();
+}
 function setMenu(open) {
   rMenu.classList.toggle("open", open); rMenu.setAttribute("aria-hidden", String(!open));
   rMenu.querySelectorAll("button").forEach(b => b.tabIndex = open ? 0 : -1);
   wBtn.setAttribute("aria-expanded", String(open));
 }
-wBtn.onclick = e => {
-  e.stopPropagation();
-  const t = ist(0), [y, m] = t.split("-");
-  $("rmMonth").textContent = AYLAR[+m - 1]; $("rmYear").textContent = y;
-  setMenu(!rMenu.classList.contains("open"));
-};
+wBtn.onclick = e => { e.stopPropagation(); setMenu(!rMenu.classList.contains("open")); };
 rMenu.onclick = e => {
   const b = e.target.closest("button[data-r]"); if (!b) return;
-  e.stopPropagation(); calRange = b.dataset.r; renderCal(); openSheet("calSheet");
-  setTimeout(() => setMenu(false), 250);
+  e.stopPropagation();
+  // FLIP: seçilen satırın yerinden başlığa doğru yukarı kaydır
+  const from = b.querySelector("h2").getBoundingClientRect().top, to = $("rangeTitle").getBoundingClientRect().top;
+  calRange = b.dataset.r; setMenu(false); applyRange();
+  const head = [wBtn, $("weekRange")];
+  head.forEach(el => { el.style.transition = "none"; el.style.transform = `translateY(${from - to}px)`; });
+  requestAnimationFrame(() => requestAnimationFrame(() => head.forEach(el => { el.style.transition = "transform .45s cubic-bezier(.2,.8,.2,1)"; el.style.transform = ""; })));
+  const cv = $("calView"), cont = calRange === "week" ? $("weekDays") : cv;
+  [cv, $("weekDays"), $("sumCards")].forEach(el => el.classList.remove("slide-in"));
+  void cont.offsetWidth; cont.classList.add("slide-in"); if (calRange === "week") $("sumCards").classList.add("slide-in");
 };
 document.addEventListener("click", e => { if (rMenu.classList.contains("open") && !e.target.closest("#rangeMenu")) setMenu(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") setMenu(false); });
-$("calBack").onclick = closeSheets;
-$("calSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; calRange = b.dataset.r; renderCal(); };
 $("calBody").onclick = e => {
   const b = e.target.closest(".cd[data-d]"); if (!b) return;
   const sec = b.closest(".cal-month"), det = sec.querySelector(".cal-det"), was = b.classList.contains("sel");

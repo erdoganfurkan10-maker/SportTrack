@@ -32,23 +32,24 @@
   <section class="view" id="v-bugun">
     <button class="resume" id="gymResume" hidden></button>
     <div class="week-head">
-      <button class="week-btn" id="weekBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="rangeMenu"><h2>Bu hafta</h2><span class="chev" aria-hidden="true">›</span></button>
+      <button class="week-btn" id="weekBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="rangeMenu"><h2 id="rangeTitle">Bu hafta</h2><span class="chev" aria-hidden="true">›</span></button>
       <p class="muted" id="weekRange"></p>
-      <div class="range-opts" id="rangeMenu" aria-hidden="true"><div class="ro-in">
-        <button class="ro" data-r="month" tabindex="-1"><h2 id="rmMonth">Bu ay</h2><p class="muted" id="rmYear"></p></button>
-        <button class="ro" data-r="all" tabindex="-1"><h2>Tüm kayıtlar</h2><p class="muted">2026–2027</p></button>
-      </div></div>
+      <div class="range-opts" id="rangeMenu" aria-hidden="true"><div class="ro-in"></div></div>
     </div>
-    <ol class="days" id="weekDays"></ol>
+    <div class="cal-view" id="calView" hidden>
+      <div class="sug cal-sum" id="calSum"></div>
+      <div id="calBody"></div>
+    </div>
+    <ol class="days wk" id="weekDays"></ol>
     <!-- FoodTrack kutucukları: kenarsız renk blokları -->
-    <div class="sug" id="sumCards">
+    <div class="sug wk" id="sumCards">
       <button class="card" data-go="gym"><span class="cn">Gym</span><span class="cf"><span class="ck" id="wGym">0<small>gün</small></span></span></button>
       <button class="card" data-go="kayit"><span class="cn">Koşu</span><span class="cf"><span class="ck" id="wRun">0<small>gün</small></span></span></button>
       <button class="card" data-go="kayit"><span class="cn">Mesafe</span><span class="cf"><span class="ck" id="wKm">0<small>km</small></span><span class="cu">toplam</span></span></button>
       <button class="card" data-go="kayit"><span class="cn">Pace</span><span class="cf"><span class="ck" id="wPace">–<small>/km</small></span><span class="cu">ortalama</span></span></button>
     </div>
     <p class="muted small" id="demoNote" hidden>Örnek veriyle gösteriliyor (sadece geliştirme yapıtında).</p>
-    <div class="rest">
+    <div class="rest wk">
       <span class="q">Dinlenme günü</span>
       <div class="sug rest-cards">
         <button class="card sm" data-rest="0"><span class="cn">Bugün</span><span class="cu">dinlenme günü yap</span></button>
@@ -157,20 +158,6 @@
     <textarea id="note" placeholder="Not (isteğe bağlı): örn. sağ diz biraz ağrıdı"></textarea>
     <button class="btn" id="save" disabled>Kaydet</button>
     <p class="status" id="status" role="status"></p>
-  </div>
-
-  <!-- Geçmiş: zaman seçimi, toplamlar, takvim -->
-  <div class="sheet tall" id="calSheet" aria-hidden="true" role="dialog" aria-label="Geçmiş">
-    <div class="sheet-top">
-    <div class="sheet-head"><button class="linkbtn" id="calBack">‹ Özet'e dön</button><b>Geçmiş</b></div>
-    <div class="seg cal-seg" id="calSeg" role="tablist">
-      <button role="tab" data-r="week" aria-selected="false">Bu hafta</button>
-      <button role="tab" data-r="month" aria-selected="true" id="segMonth">Bu ay</button>
-      <button role="tab" data-r="all" aria-selected="false">Tüm kayıtlar</button>
-    </div>
-    </div>
-    <div class="sug cal-sum" id="calSum"></div>
-    <div id="calBody"></div>
   </div>
 
   <!-- Kayıtlı rotalar paneli -->
