@@ -35,8 +35,8 @@
       <button class="week-btn" id="weekBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="rangeMenu"><h2>Bu hafta</h2><span class="chev" aria-hidden="true">›</span></button>
       <p class="muted" id="weekRange"></p>
       <div class="range-opts" id="rangeMenu" aria-hidden="true"><div class="ro-in">
-        <button class="ro" data-r="month" tabindex="-1"><h2>Bu ay</h2><p class="muted" id="rmMonth"></p></button>
-        <button class="ro" data-r="all" tabindex="-1"><h2>Tüm zamanlar</h2><p class="muted">2026–2027</p></button>
+        <button class="ro" data-r="month" tabindex="-1"><h2 id="rmMonth">Bu ay</h2><p class="muted" id="rmYear"></p></button>
+        <button class="ro" data-r="all" tabindex="-1"><h2>Tüm kayıtlar</h2><p class="muted">2026–2027</p></button>
       </div></div>
     </div>
     <ol class="days" id="weekDays"></ol>
@@ -165,8 +165,8 @@
     <div class="sheet-head"><button class="linkbtn" id="calBack">‹ Özet'e dön</button><b>Geçmiş</b></div>
     <div class="seg cal-seg" id="calSeg" role="tablist">
       <button role="tab" data-r="week" aria-selected="false">Bu hafta</button>
-      <button role="tab" data-r="month" aria-selected="true">Bu ay</button>
-      <button role="tab" data-r="all" aria-selected="false">Tüm zamanlar</button>
+      <button role="tab" data-r="month" aria-selected="true" id="segMonth">Bu ay</button>
+      <button role="tab" data-r="all" aria-selected="false">Tüm kayıtlar</button>
     </div>
     </div>
     <div class="sug cal-sum" id="calSum"></div>

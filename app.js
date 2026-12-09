@@ -266,6 +266,7 @@ function monthHTML(y, m, byDate, today) {
 }
 function renderCal() {
   const today = ist(0), byDate = {};
+  $("segMonth").textContent = AYLAR[+today.slice(5, 7) - 1];
   entries.forEach(e => (byDate[e.date] = byDate[e.date] || []).push(e));
   document.querySelectorAll("#calSeg button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.r === calRange)));
   let list, html;
@@ -320,7 +321,7 @@ function setMenu(open) {
 wBtn.onclick = e => {
   e.stopPropagation();
   const t = ist(0), [y, m] = t.split("-");
-  $("rmMonth").textContent = `${AYLAR[+m - 1]} ${y}`;
+  $("rmMonth").textContent = AYLAR[+m - 1]; $("rmYear").textContent = y;
   setMenu(!rMenu.classList.contains("open"));
 };
 rMenu.onclick = e => {
