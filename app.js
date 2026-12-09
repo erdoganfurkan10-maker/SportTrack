@@ -310,7 +310,26 @@ function dayDetail(iso) {
   });
   return h;
 }
-$("weekBtn").onclick = () => { calRange = "month"; renderCal(); openSheet("calSheet"); };
+// "Bu hafta" başlığı: dokununca ok aşağı döner, altında zaman seçimi menüsü açılır
+const rMenu = $("rangeMenu"), wBtn = $("weekBtn");
+function setMenu(open) {
+  rMenu.classList.toggle("open", open); rMenu.setAttribute("aria-hidden", String(!open));
+  wBtn.setAttribute("aria-expanded", String(open));
+}
+wBtn.onclick = e => {
+  e.stopPropagation();
+  const t = ist(0), [y, m] = t.split("-");
+  $("rmWeek").textContent = $("weekRange").textContent; $("rmMonth").textContent = `${AYLAR[+m - 1]} ${y}`;
+  setMenu(!rMenu.classList.contains("open"));
+};
+rMenu.onclick = e => {
+  const b = e.target.closest("button[data-r]"); if (!b) return;
+  e.stopPropagation(); calRange = b.dataset.r; renderCal(); openSheet("calSheet");
+  setTimeout(() => setMenu(false), 250);
+};
+document.addEventListener("click", e => { if (rMenu.classList.contains("open") && !e.target.closest("#rangeMenu")) setMenu(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") setMenu(false); });
+document.addEventListener("scroll", () => { if (rMenu.classList.contains("open")) setMenu(false); }, { passive: true, capture: true });
 $("calBack").onclick = closeSheets;
 $("calSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; calRange = b.dataset.r; renderCal(); };
 $("calBody").onclick = e => {
