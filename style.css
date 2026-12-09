@@ -445,24 +445,26 @@ h2,.hist .d{text-decoration-color:var(--line)}
 .det-tab td:last-child{text-align:right;color:var(--muted);padding-left:10px;white-space:nowrap}
 .det-tab tr:first-child td{border-top:0}
 
-/* Zaman seçimi menüsü */
-.week-head{position:relative;z-index:5}
+/* Zaman seçimi: başlığın altında açılan kutucuklar, altındaki günler aşağı kayar */
+.week-btn .chev{background:none;box-shadow:none;width:auto;height:auto;padding:0;font-size:2.3rem;font-weight:700;line-height:1;color:var(--volt);display:inline-block;margin-top:-4px}
 .week-btn[aria-expanded="true"] .chev{transform:rotate(90deg)}
-.range-menu{position:absolute;left:0;top:calc(100% + 8px);width:min(260px,80vw);z-index:20;display:flex;flex-direction:column;
-  background:var(--surface);border-radius:16px;padding:4px;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--line),0 18px 40px rgba(0,0,0,.45);
-  transform-origin:24px 0;transform:translateY(-6px) scale(.96);opacity:0;visibility:hidden;pointer-events:none;
-  transition:transform .26s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility 0s linear .26s}
-.range-menu.open{transform:none;opacity:1;visibility:visible;pointer-events:auto;transition:transform .26s cubic-bezier(.2,.8,.2,1),opacity .2s}
-.range-menu button{appearance:none;border:0;background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;
-  display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 12px;border-radius:12px;min-height:48px}
-.range-menu button{position:relative}
-.range-menu button+button::before{content:"";position:absolute;left:12px;right:12px;top:0;height:1px;background:var(--line)}
-.range-menu button b{font-size:1.05rem;letter-spacing:-.02em}
-.range-menu button span{color:var(--muted);font-size:.85rem;white-space:nowrap}
-.range-menu button:active{background:var(--navy-hi)}
+.range-opts{display:grid;grid-template-rows:0fr;transition:grid-template-rows .42s cubic-bezier(.2,.8,.2,1)}
+.range-opts.open{grid-template-rows:1fr}
+.ro-in{overflow:hidden;display:flex;flex-direction:column;gap:10px;padding:0 4px}
+.range-opts.open .ro-in{padding:12px 4px 6px}
+.ro{appearance:none;font:inherit;color:var(--fg);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;
+  background:var(--surface);border-radius:16px;padding:10px 12px 12px;display:flex;flex-direction:column;gap:2px;
+  box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--line);
+  opacity:0;transform:translateY(-10px);transition:opacity .25s,transform .4s cubic-bezier(.2,.8,.2,1),filter .14s}
+.ro h2{margin:0}
+.ro p{margin:0}
+.range-opts.open .ro{opacity:1;transform:none}
+.range-opts.open .ro+.ro{transition-delay:.06s}
+.ro:active{filter:brightness(1.25)}
+.ro-in{transition:padding .42s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){.range-opts,.ro,.ro-in,.week-btn .chev{transition:none}}
 /* Geçmiş paneli: başlığın çizgisinin altında kalsın; üst kısım (geri + zaman seçimi) sabit */
 .sheet.tall{max-height:calc(100lvh - var(--headH,96px) - 14px);min-height:0;height:calc(100lvh - var(--headH,96px) - 14px);padding-top:0}
 .sheet.tall::before{display:none}
 .sheet-top{position:sticky;top:0;z-index:3;background:var(--bg);display:flex;flex-direction:column;gap:10px;padding:10px 0 10px;margin-bottom:-2px}
 .sheet-top .sheet-head{min-height:40px}
-@media (prefers-reduced-motion:reduce){.range-menu,.week-btn .chev{transition:none}}

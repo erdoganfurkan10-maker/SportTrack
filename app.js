@@ -314,12 +314,13 @@ function dayDetail(iso) {
 const rMenu = $("rangeMenu"), wBtn = $("weekBtn");
 function setMenu(open) {
   rMenu.classList.toggle("open", open); rMenu.setAttribute("aria-hidden", String(!open));
+  rMenu.querySelectorAll("button").forEach(b => b.tabIndex = open ? 0 : -1);
   wBtn.setAttribute("aria-expanded", String(open));
 }
 wBtn.onclick = e => {
   e.stopPropagation();
   const t = ist(0), [y, m] = t.split("-");
-  $("rmWeek").textContent = $("weekRange").textContent; $("rmMonth").textContent = `${AYLAR[+m - 1]} ${y}`;
+  $("rmMonth").textContent = `${AYLAR[+m - 1]} ${y}`;
   setMenu(!rMenu.classList.contains("open"));
 };
 rMenu.onclick = e => {
@@ -329,7 +330,6 @@ rMenu.onclick = e => {
 };
 document.addEventListener("click", e => { if (rMenu.classList.contains("open") && !e.target.closest("#rangeMenu")) setMenu(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") setMenu(false); });
-document.addEventListener("scroll", () => { if (rMenu.classList.contains("open")) setMenu(false); }, { passive: true, capture: true });
 $("calBack").onclick = closeSheets;
 $("calSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; calRange = b.dataset.r; renderCal(); };
 $("calBody").onclick = e => {

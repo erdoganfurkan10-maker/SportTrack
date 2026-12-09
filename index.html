@@ -33,12 +33,11 @@
     <button class="resume" id="gymResume" hidden></button>
     <div class="week-head">
       <button class="week-btn" id="weekBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="rangeMenu"><h2>Bu hafta</h2><span class="chev" aria-hidden="true">›</span></button>
-      <div class="range-menu" id="rangeMenu" role="menu" aria-hidden="true">
-        <button role="menuitem" data-r="week"><b>Bu hafta</b><span id="rmWeek"></span></button>
-        <button role="menuitem" data-r="month"><b>Bu ay</b><span id="rmMonth"></span></button>
-        <button role="menuitem" data-r="all"><b>Tüm zamanlar</b><span>2026–2027</span></button>
-      </div>
       <p class="muted" id="weekRange"></p>
+      <div class="range-opts" id="rangeMenu" aria-hidden="true"><div class="ro-in">
+        <button class="ro" data-r="month" tabindex="-1"><h2>Bu ay</h2><p class="muted" id="rmMonth"></p></button>
+        <button class="ro" data-r="all" tabindex="-1"><h2>Tüm zamanlar</h2><p class="muted">2026–2027</p></button>
+      </div></div>
     </div>
     <ol class="days" id="weekDays"></ol>
     <!-- FoodTrack kutucukları: kenarsız renk blokları -->
