@@ -250,8 +250,8 @@ function renderCalSum(list) {
   let runs = 0, gyms = 0, km = 0, sec = 0;
   list.forEach(e => { if (e.types.includes("kosu")) { runs++; km += e.km || 0; sec += e.seconds || 0; } if (e.types.includes("gym")) gyms++; });
   const c = (n, v, u) => `<div class="card sm"><span class="cn">${n}</span><span class="cf"><span class="ck">${v}</span>${u ? `<span class="cu">${u}</span>` : ""}</span></div>`;
-  $("calSum").innerHTML = c("Koşu", runs + "<small>koşu</small>") + c("Gym", gyms + "<small>antrenman</small>")
-    + c("Mesafe", (Math.round(km * 10) / 10).toString().replace(".", ",") + "<small>km</small>", "koşu") + c("Süre", sec ? durText(sec) : "0<small>dk</small>", "koşu");
+  $("calSum").innerHTML = c("Koşu", runs) + c("Gym", gyms)
+    + c("Mesafe", (Math.round(km * 10) / 10).toString().replace(".", ",") + "<small>km</small>") + c("Koşu süresi", sec ? durText(sec) : "0<small>dk</small>");
 }
 function gridHTML(cells, byDate, today) {
   return `<div class="cal-dn">${DAYN.map(d => `<span>${d}</span>`).join("")}</div><div class="cal-grid">` + cells.map(iso => {
