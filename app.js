@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
-const VERSION = "4.7";
+const VERSION = "4.8";
 
 // ---------- Depolama ----------
 const KEY = "st_entries_v1";
