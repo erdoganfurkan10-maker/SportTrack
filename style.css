@@ -352,13 +352,21 @@ html,body,button,.opt,.btn,input,select,textarea,summary,a,label{touch-action:ma
 /* ================= Gece laciverti + volt (deneme) =================
    Koyu lacivert zemin, lacivert tonlarında çizgiler, beyaz yazı, tek spor vurgusu: volt (fosforlu sarı-yeşil).
    Açık/koyu modda aynı. Geri almak için bu bloğu sil. */
-:root,:root:not([data-theme]){
-  --bg:#070e1c; --surface:#0f1a2e; --sunken:#16243e; --fg:#f4f7fc; --muted:#8ea3c4; --line:#2a4470;
-  --accent:#d4ff3d; --accent-fg:#0a1222; --warn:#ff6b5e; --ok:#d4ff3d; --ok-soft:#1d2b12; --volt:#d4ff3d; --navy-hi:#1d355e;
+/* Erdo UI 0.3: aynı renkler, oklch() ile (eski hex karşılıkları yanında) */
+:root,:root:not([data-theme]),:root[data-theme]{
+  --bg:oklch(16.5% .032 262);      /* #070e1c */
+  --surface:oklch(21.9% .043 262); /* #0f1a2e */
+  --sunken:oklch(26.2% .053 262);  /* #16243e */
+  --fg:oklch(97.5% .007 261);      /* #f4f7fc */
+  --muted:oklch(71.1% .054 259);   /* #8ea3c4 */
+  --line:oklch(38.8% .082 260);    /* #2a4470 */
+  --accent:oklch(93.8% .21 122);   /* volt #d4ff3d */
+  --accent-fg:oklch(18.4% .035 263); --warn:oklch(70.9% .183 28); --ok:var(--accent); --ok-soft:oklch(26.9% .047 133);
+  --volt:var(--accent); --navy-hi:oklch(33.2% .079 260); /* #1d355e */
+  --hair:color-mix(in oklch,var(--line) 45%,transparent); --hair-strong:color-mix(in oklch,var(--line) 75%,transparent);
+  --raise-1:color-mix(in oklch,var(--surface) 92%,#fff); --raise-2:color-mix(in oklch,var(--surface) 84%,#fff);
+  --ease:cubic-bezier(.2,.8,.2,1);
   color-scheme:dark}
-@media (prefers-color-scheme:dark){:root{
-  --bg:#070e1c; --surface:#0f1a2e; --sunken:#16243e; --fg:#f4f7fc; --muted:#8ea3c4; --line:#2a4470;
-  --accent:#d4ff3d; --accent-fg:#0a1222; --warn:#ff6b5e; --ok:#d4ff3d; --ok-soft:#1d2b12; color-scheme:dark}}
 /* ince çerçeveler beyaz değil lacivert tonunda */
 :root{--ring:0 0 0 2px var(--bg),0 0 0 1.5px var(--line)}
 #sumCards .card,.rest-cards .card,.hist li.row-c{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--line)}
@@ -485,3 +493,95 @@ h2,.hist .d{text-decoration-color:var(--line)}
 .cal-nav button{appearance:none;border:0;background:none;color:var(--volt);font:700 2rem/1 var(--font);width:40px;height:36px;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0 0 4px}
 .cal-nav button:disabled{color:var(--line);cursor:default}
 .cal-nav button:active:not(:disabled){opacity:.6}
+
+/* ================= Erdo UI 0.3 giydirme (4.8) =================
+   Pist fikri, ikonlar (yazı kalınlığında çizgi), saydam ayırıcılar, gölgesiz yükselen yüzeyler. */
+.ico{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.18em}
+.ico.bold{stroke-width:2.8}
+.ico.fillp use,.ico.fillp{fill:currentColor}
+.card .cn{display:flex;align-items:center;gap:7px}
+.card .cn .ico{width:.85em;height:.85em;color:var(--accent)}
+.card.sm .cn .ico{width:.8em;height:.8em}
+.q{display:flex;align-items:center;gap:6px}
+.q .ico{color:var(--fg)}
+.hist .d{display:inline-flex;align-items:center;gap:7px}
+.hist .d .ico{color:var(--accent);width:1em;height:1em}
+.ex-main b .ico{color:var(--accent);width:1em;height:1em;margin-right:6px}
+.ibtn{display:flex;align-items:flex-start;gap:10px}
+.ibtn .ico{width:1.15em;height:1.15em;margin-top:2px}
+/* saydam ayırıcılar */
+.rule{border-top-color:var(--hair-strong)}
+.top{border-bottom-color:var(--hair)}
+h2{text-decoration-color:var(--hair-strong)}
+/* menü: gölge yok, açık yüzeyle yükselir */
+.tabs{background:color-mix(in oklch,var(--raise-1) 86%,transparent);box-shadow:none;border-color:var(--hair-strong)}
+
+/* Haftanın pisti */
+.track{position:relative;margin:4px 0 0}
+.track svg{display:block;width:100%;height:auto;overflow:visible}
+.track .lane,.rtrk .lane{fill:none;stroke:var(--sunken);stroke-width:16}
+.track .seg{fill:none;stroke-width:16;transition:stroke .3s var(--ease)}
+.track .seg.done{stroke:var(--accent)}
+.track .seg.rest{stroke:var(--line)}
+.track .seg.next{stroke:var(--surface)}
+.track .edge,.rtrk .edge{fill:none;stroke:var(--hair-strong);stroke-width:1}
+.track .dn{font:700 11px var(--font);fill:var(--muted);text-anchor:middle;dominant-baseline:middle}
+.track .dn.today{fill:var(--fg)}
+.track .now,.rtrk .runner{fill:var(--bg);stroke:var(--fg);stroke-width:3}
+.tc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:none}
+.tc-v{font-weight:700;font-size:4rem;letter-spacing:-.07em;line-height:.9;font-variant-numeric:tabular-nums}
+.tc-v small{font-size:.38em;letter-spacing:-.02em;color:var(--muted);margin-left:2px}
+.tc-l{font-weight:700;font-size:.95rem;letter-spacing:-.02em}
+.legend{display:flex;gap:16px;justify-content:center;margin:-4px 0 0;font-size:.8rem;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:6px}
+.lg{display:inline-block;width:18px;height:6px;border-radius:1px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--hair-strong)}
+.lg.on{background:var(--accent);box-shadow:none}
+.lg.rest{background:var(--line);box-shadow:none}
+
+/* Son koşular karuseli: kenarları solar */
+.runs-box{display:flex;flex-direction:column;gap:10px}
+.runs-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.runs-h h2{margin:0}
+.runs-h small{font-size:.8rem}
+.carousel{--fade:9%;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;
+  margin-inline:-16px;padding:4px var(--fade);
+  -webkit-mask:linear-gradient(90deg,transparent,#000 var(--fade) calc(100% - var(--fade)),transparent);mask:linear-gradient(90deg,transparent,#000 var(--fade) calc(100% - var(--fade)),transparent)}
+.carousel::-webkit-scrollbar{display:none}
+.run{flex:none;width:156px;scroll-snap-align:center;background:var(--surface);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:8px;
+  box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--hair-strong)}
+.run .map{height:96px;border-radius:8px;overflow:hidden;background-color:oklch(18% .035 262);
+  background-image:linear-gradient(var(--hair) 1px,transparent 1px),linear-gradient(90deg,var(--hair) 1px,transparent 1px);background-size:16px 16px}
+.run .map svg{width:100%;height:100%;display:block}
+.run b{display:flex;align-items:center;gap:6px;font-weight:700;font-size:1.05rem;letter-spacing:-.03em;padding:0 4px}
+.run b .ico{width:1em;height:1em}
+.run small{display:block;color:var(--muted);font-size:.8rem;padding:0 4px 2px;margin-top:-6px;line-height:1.35}
+
+/* Kronometre: pistte dönen nokta */
+.rwrap{position:relative;margin:4px 0 0}
+.rtrk{display:block;width:100%;height:auto;overflow:visible}
+.rtrk .done{fill:none;stroke:var(--accent);stroke-width:16}
+.rtrk .start{stroke:var(--fg);stroke-width:2}
+.rt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;pointer-events:none}
+.rt .tm{font-weight:700;font-size:clamp(2.6rem,14vw,3.6rem);letter-spacing:-.06em;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rt small{color:var(--muted);font-size:.85rem}
+.ctl{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+#runWatch .sw-btn{appearance:none;width:auto;height:auto;min-height:56px;border-radius:var(--r);box-shadow:none;display:flex;align-items:center;gap:8px;
+  padding:12px 14px;font:700 1.05rem var(--font);letter-spacing:-.02em;cursor:pointer;border:var(--edge) solid var(--line);background:var(--surface);color:var(--fg)}
+#runWatch .sw-btn:disabled{opacity:.4}
+#runWatch .sw-btn.go{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+#runWatch .sw-btn.stop{background:var(--warn);border-color:var(--warn);color:oklch(18% .04 28)}
+#runWatch .sw-btn .ico{width:1.3em;height:1.3em}
+.swap{display:inline-grid}
+.swap>*{grid-area:1/1;transition:opacity .28s var(--ease),filter .28s var(--ease),transform .28s var(--ease);opacity:0;filter:blur(4px);transform:scale(.8)}
+.swap>.on{opacity:1;filter:none;transform:none}
+.stats{border-radius:16px;padding:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--raise-1)}
+.st{border-radius:8px;background:var(--raise-2);padding:10px 10px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.st span{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:.78rem}
+.st b{font-weight:700;font-size:1.5rem;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.st b small{font-size:.5em;letter-spacing:0;font-weight:300;margin-left:2px;color:var(--muted)}
+.sw-hint{margin:0}
+.laps-h{margin:4px 0 0}
+.laplist{border-top:0}
+.laplist li{border-bottom:1px solid var(--hair)}
+.laplist li b{font-weight:700}
+@media (prefers-reduced-motion:reduce){.swap>*,.track .seg{transition:none}}

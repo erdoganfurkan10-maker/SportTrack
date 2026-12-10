@@ -138,7 +138,7 @@ function render() {
   let html = `<div class="gym-head"><h2>${p.name}</h2><p class="muted">${pr.done}/${pr.total} hareket tamam</p></div>`;
   html += p.items.map(i => i.type === "check" ? checkHTML(i) : liftHTML(i)).join("");
   html += `<textarea id="gymNote" placeholder="Not (isteğe bağlı): örn. bel rahattı, leg press artır">${esc(cur.note || "")}</textarea>
-    <button class="btn" id="gymFinish">Antrenmanı bitir ve kaydet</button>
+    <button class="btn ibtn" id="gymFinish"><svg class="ico bold"><use href="#i-gym"/></svg><span>Antrenmanı bitir ve kaydet</span></button>
     <button class="linkbtn" id="gymCancel">Antrenmanı iptal et</button>`;
   root.innerHTML = html;
   bindSession(); renderHistory(); setRail();
@@ -155,7 +155,7 @@ function liftHTML(i) {
   const e = cur.exercises[i.id], last = lastFor(i.id), u = unitOf(i);
   return `<section class="ex row-ex lift${e.done ? " on" : ""}" data-ex="${i.id}">
     <div class="ex-main">
-      <div class="ex-top"><b>${i.name}</b><small>${i.target.split(" · ")[0]}</small></div>
+      <div class="ex-top"><b><svg class="ico bold"><use href="#i-gym"/></svg>${i.name}</b><small>${i.target.split(" · ")[0]}</small></div>
       <button class="unit" data-unit="${i.id}" aria-label="Birimi değiştir">${u}</button>
       <p class="last">Geçen sefer: <b>${last ? setsSummary(last.sets, last.unit || u) : "kayıt yok"}</b></p>
       <div class="steps">
@@ -225,7 +225,7 @@ function finish() {
     return { id: i.id, unit: unitOf(i), sets: Array.from({ length: x.n }, () => ({ w: x.w, r: x.r, done: true })) };
   });
   if (!exercises.length) {
-    const b = $("gymFinish"); b.textContent = "Önce en az bir hareketi işaretle"; setTimeout(() => { if (b.isConnected) b.textContent = "Antrenmanı bitir ve kaydet"; }, 2500); return;
+    const b = $("gymFinish").lastElementChild; b.textContent = "Önce en az bir hareketi işaretle"; setTimeout(() => { if (b.isConnected) b.textContent = "Antrenmanı bitir ve kaydet"; }, 2500); return;
   }
   const s = { id: cur.id, prog: cur.prog, date: cur.date, startedAt: cur.startedAt, finishedAt: new Date().toISOString(), checks: cur.checks, note: cur.note || "", exercises };
   sessions.push(s); saveSessions();

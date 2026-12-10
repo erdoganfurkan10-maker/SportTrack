@@ -118,7 +118,46 @@ if (!entries.length && !/github\.io$/.test(location.hostname) && location.hostna
     { id: "d15", date: d(33), types: ["gym"], program: "B günü", gymCount: 10, gymSession: "seed2", savedAt: now },
     { id: "d16", date: d(38), types: ["kosu"], runType: "Uzun / Ego", km: 9.2, seconds: 3600, paceSec: 391, savedAt: now }
   ];
+  const loop = (seed, n, r) => { const out = []; let a = seed; for (let i = 0; i <= n; i++) { a += 0.5 + Math.sin(seed * 7 + i) * 0.35;
+    const rr = r * (0.7 + 0.3 * Math.sin(seed + i * 1.7)); out.push([+(39.89 + Math.sin(i / n * Math.PI * 2) * rr * (1 + 0.2 * Math.cos(a))).toFixed(5), +(32.78 + Math.cos(i / n * Math.PI * 2) * rr * 1.4).toFixed(5)]); } return out; };
+  entries.forEach((e, i) => { if (e.types.includes("kosu") && !e.laps) e.route = loop(i + 1, 14, 0.006 + (e.km || 5) * 0.0004); });
   window.__demo = true;
+}
+// ---------- Haftanın pisti: yedi gün = Devrim pistinin yedi dilimi ----------
+const STAD = "M110 178 H210 A80 80 0 0 0 210 18 H110 A80 80 0 0 0 110 178 Z";
+function drawWeekTrack(dates, byDate, today) {
+  const svg = $("trk");
+  svg.innerHTML = `<path class="edge" d="M110 187 H210 A89 89 0 0 0 210 9 H110 A89 89 0 0 0 110 187 Z"/><path class="edge" d="M110 169 H210 A71 71 0 0 0 210 27 H110 A71 71 0 0 0 110 169 Z"/><path id="trkBase" class="lane" d="${STAD}"/>`;
+  const base = $("trkBase"), L = base.getTotalLength(), gap = 3, part = L / 7, ti = dates.indexOf(today);
+  let html = "", done = 0;
+  dates.forEach((iso, i) => {
+    const t = new Set((byDate[iso] || []).flatMap(e => e.types));
+    const k = (t.has("gym") || t.has("kosu")) ? "done" : t.has("dinlenme") ? "rest" : "next";
+    if (k === "done") done++;
+    html += `<path class="seg ${k}" d="${STAD}" stroke-dasharray="0 ${(i * part + gap / 2).toFixed(1)} ${(part - gap).toFixed(1)} ${L.toFixed(1)}"/>`;
+    const m = base.getPointAtLength(i * part + part / 2), dx = 160 - m.x, dy = 98 - m.y, d = Math.hypot(dx, dy) || 1;
+    html += `<text class="dn${i === ti ? " today" : ""}" x="${(m.x + dx / d * 24).toFixed(1)}" y="${(m.y + dy / d * 24).toFixed(1)}">${DAYN[i]}</text>`;
+  });
+  if (ti >= 0) { const n = base.getPointAtLength(ti * part + part / 2); html += `<circle class="now" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="7"/>`; }
+  svg.insertAdjacentHTML("beforeend", html);
+  $("act").innerHTML = done + "<small>/7</small>";
+}
+// ---------- Son koşular: yana kayan kartlar, rotanın küçük çizimiyle ----------
+function miniRoute(r) {
+  if (!r || r.length < 2) return `<path d="M45 82 H105 A32 32 0 0 0 105 18 H45 A32 32 0 0 0 45 82 Z" fill="none" stroke="var(--accent)" stroke-width="3"/>`;
+  const k = Math.cos(r[0][0] * Math.PI / 180), xs = r.map(p => p[1] * k), ys = r.map(p => -p[0]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const sc = Math.min(130 / ((x1 - x0) || 1e-9), 80 / ((y1 - y0) || 1e-9)), ox = 75 - (x0 + x1) / 2 * sc, oy = 50 - (y0 + y1) / 2 * sc;
+  const pts = xs.map((x, i) => [(x * sc + ox).toFixed(1), (ys[i] * sc + oy).toFixed(1)]);
+  return `<path d="M${pts.map(p => p.join(" ")).join(" L")}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`
+    + `<circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="4" fill="var(--bg)" stroke="var(--accent)" stroke-width="2"/>`;
+}
+function renderRuns() {
+  const runs = entries.filter(e => e.types.includes("kosu")).sort((x, y) => y.date.localeCompare(x.date) || (y.savedAt || "").localeCompare(x.savedAt || "")).slice(0, 10);
+  $("runsBox").hidden = !runs.length;
+  $("runsCar").innerHTML = runs.map(e => `<div class="run" data-d="${e.date}"><div class="map"><svg viewBox="0 0 150 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${miniRoute(e.route)}</svg></div>
+    <b><svg class="ico bold"><use href="#i-run"/></svg>${e.km ? fmtKm(e.km) : "–"} km</b>
+    <small>${esc(e.runType || "Koşu")}${e.km && e.seconds ? ", " + fmtPace(e.paceSec || e.seconds / e.km) + " /km" : ""}<br>${shortDay(e.date)}</small></div>`).join("");
 }
 let weekText = "";
 function renderToday() {
@@ -131,7 +170,7 @@ function renderToday() {
   const byDate = {};
   entries.forEach(e => (byDate[e.date] = byDate[e.date] || []).push(e));
   let gym = 0, run = 0, km = 0, sec = 0, kmTimed = 0;
-  $("weekDays").innerHTML = dates.map((iso, i) => {
+  dates.map((iso, i) => {
     const list = byDate[iso] || [];
     const types = new Set(list.flatMap(e => e.types));
     let mark = "", cls = "day";
@@ -145,6 +184,8 @@ function renderToday() {
     if (iso === today) cls += " today";
     return `<li class="${cls}" aria-label="${DAYN[i]}: ${mark || "kayıt yok"}"><span class="day-n">${DAYN[i]}</span><span class="day-m">${mark || (iso > today ? "" : "–")}</span></li>`;
   }).join("");
+  drawWeekTrack(dates, byDate, today);
+  renderRuns();
   const big = (id, v, unit) => { $(id).innerHTML = `${v}${unit ? `<small>${unit}</small>` : ""}`; };
   big("wGym", gym, "gün"); big("wRun", run, "gün");
   big("wKm", (Math.round(km * 10) / 10).toString().replace(".", ","), "km");
@@ -156,7 +197,9 @@ function renderToday() {
   sorted.forEach(e => {
     const li = document.createElement("li"); li.className = "row-c";
     const box = document.createElement("div"); box.className = "li-m";
-    const d = document.createElement("span"); d.className = "d"; d.textContent = typeLabel(e.types) + " · " + shortDay(e.date);
+    const d = document.createElement("span"); d.className = "d";
+    d.innerHTML = `<svg class="ico bold"><use href="#${e.types.includes("kosu") ? "i-run" : e.types.includes("gym") ? "i-gym" : "i-moon"}"/></svg>`;
+    d.append(typeLabel(e.types) + " · " + shortDay(e.date));
     const t = document.createElement("span"); t.className = "t"; t.textContent = summary(e);
     box.append(d, t);
     const del = document.createElement("button"); del.className = "del"; del.textContent = "×"; del.setAttribute("aria-label", "Sil");
@@ -249,7 +292,8 @@ function durText(sec) { const h = Math.floor(sec / 3600), m = Math.round(sec % 3
 function renderCalSum(list) {
   let runs = 0, gyms = 0, km = 0, sec = 0;
   list.forEach(e => { if (e.types.includes("kosu")) { runs++; km += e.km || 0; sec += e.seconds || 0; } if (e.types.includes("gym")) gyms++; });
-  const c = (n, v, u) => `<div class="card sm"><span class="cn">${n}</span><span class="cf"><span class="ck">${v}</span>${u ? `<span class="cu">${u}</span>` : ""}</span></div>`;
+  const IC = { "Koşu": "i-run", "Gym": "i-gym", "Mesafe": "i-dist", "Koşu süresi": "i-clock" };
+  const c = (n, v, u) => `<div class="card sm"><span class="cn"><svg class="ico bold"><use href="#${IC[n]}"/></svg>${n}</span><span class="cf"><span class="ck">${v}</span>${u ? `<span class="cu">${u}</span>` : ""}</span></div>`;
   $("calSum").innerHTML = c("Koşu", runs) + c("Gym", gyms)
     + c("Mesafe", (Math.round(km * 10) / 10).toString().replace(".", ",") + "<small>km</small>") + c("Koşu süresi", sec ? durText(sec) : "0<small>dk</small>");
 }
@@ -351,8 +395,8 @@ rMenu.onclick = e => {
   const head = [wBtn, $("weekRange")];
   head.forEach(el => { el.style.transition = "none"; el.style.transform = `translateY(${from - to}px)`; });
   requestAnimationFrame(() => requestAnimationFrame(() => head.forEach(el => { el.style.transition = "transform .45s cubic-bezier(.2,.8,.2,1)"; el.style.transform = ""; })));
-  const cv = $("calView"), cont = calRange === "week" ? $("weekDays") : cv;
-  [cv, $("weekDays"), $("sumCards")].forEach(el => el.classList.remove("slide-in"));
+  const cv = $("calView"), cont = calRange === "week" ? $("weekTrack") : cv;
+  [cv, $("weekTrack"), $("sumCards")].forEach(el => el.classList.remove("slide-in"));
   void cont.offsetWidth; cont.classList.add("slide-in"); if (calRange === "week") $("sumCards").classList.add("slide-in");
 };
 document.addEventListener("click", e => { if (rMenu.classList.contains("open") && !e.target.closest("#rangeMenu")) setMenu(false); });
@@ -662,7 +706,7 @@ function goPage(i, dir) {
 // ---------- Parmağı takip eden sürükleme geçişi ----------
 // Özet ⇄ Koşu ⇄ Gym: sürüklerken iki sayfa üst üste; ilk yarıda mevcut sayfa net, gelen bulanık, ikinci yarıda tersi.
 // Kronometre ⇄ Rota: bulanıklık yok, sayfalar yan yana kayar.
-const NO_SWIPE = "#map, .faces, .sheet, .cal-car, input, select, textarea, .leaflet-container, .nub";
+const NO_SWIPE = "#map, .carousel, .sheet, .cal-car, input, select, textarea, .leaflet-container, .nub";
 let drag = null, suppressClick = 0;
 const validPage = i => i >= 0 && i < PAGES.length;
 const TAB_ORDER = ["bugun", "kayit", "gym"];

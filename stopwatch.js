@@ -1,4 +1,4 @@
-// SportTrack® — Kronometre (Apple kronometresi gibi: analog kadran + dijital, kaydırarak geçiş)
+// SportTrack® — Kronometre: Devrim pistinde dönen nokta, ortada süre; turlardan mesafe/pace/kalori
 // Süre başlangıç zamanından hesaplanır: ekran kilitlense ya da uygulama kapansa da doğru kalır.
 {
 const $ = id => document.getElementById(id);
@@ -19,76 +19,55 @@ function fmt(ms, cs = true) {
   return (h ? h + ":" + pad(m) : pad(m)) + ":" + pad(s) + (cs ? "," + pad(c) : "");
 }
 
-// ---------- Analog kadran ----------
-const NS = "http://www.w3.org/2000/svg", C = 150;
-function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; }
-const dial = $("dial");
-let secHand, minHand, lapHand;
-(function buildDial() {
-  el("circle", { cx: C, cy: C, r: 146, class: "d-face" }, dial);
-  // 240 çentik: her saniye uzun, her 5 saniye kalın
-  for (let i = 0; i < 240; i++) {
-    const a = i / 240 * Math.PI * 2, big = i % 20 === 0, mid = i % 4 === 0;
-    const r1 = 138, r2 = big ? 122 : mid ? 128 : 132;
-    el("line", { x1: C + r1 * Math.sin(a), y1: C - r1 * Math.cos(a), x2: C + r2 * Math.sin(a), y2: C - r2 * Math.cos(a), class: big ? "d-tick big" : mid ? "d-tick mid" : "d-tick" }, dial);
-  }
-  for (let n = 5; n <= 60; n += 5) {
-    const a = n / 60 * Math.PI * 2, r = 106;
-    const t = el("text", { x: C + r * Math.sin(a), y: C - r * Math.cos(a), class: "d-num" }, dial); t.textContent = n;
-  }
-  // Üstte 30 dakikalık küçük kadran
-  const sx = C, sy = 96, sr = 34;
-  el("circle", { cx: sx, cy: sy, r: sr, class: "d-sub" }, dial);
-  for (let i = 0; i < 30; i++) {
-    const a = i / 30 * Math.PI * 2, big = i % 5 === 0, r2 = big ? sr - 8 : sr - 5;
-    el("line", { x1: sx + (sr - 1) * Math.sin(a), y1: sy - (sr - 1) * Math.cos(a), x2: sx + r2 * Math.sin(a), y2: sy - r2 * Math.cos(a), class: big ? "d-tick mid" : "d-tick" }, dial);
-  }
-  [10, 20, 30].forEach(n => { const a = n / 30 * Math.PI * 2, r = sr - 16; const t = el("text", { x: sx + r * Math.sin(a), y: sy - r * Math.cos(a), class: "d-sub-num" }, dial); t.textContent = n; });
-  minHand = el("line", { x1: sx, y1: sy + 4, x2: sx, y2: sy - sr + 6, class: "d-hand-min" }, dial);
-  el("circle", { cx: sx, cy: sy, r: 3, class: "d-pin-min" }, dial);
-  // Dijital mini gösterge
-  const dt = el("text", { x: C, y: 205, class: "d-digi", id: "dialDigi" }, dial); dt.textContent = "00:00,00";
-  lapHand = el("line", { x1: C, y1: C + 18, x2: C, y2: 14, class: "d-hand-lap" }, dial);
-  secHand = el("line", { x1: C, y1: C + 22, x2: C, y2: 12, class: "d-hand" }, dial);
-  el("circle", { cx: C, cy: C, r: 5, class: "d-pin" }, dial);
-  el("circle", { cx: C, cy: C, r: 2, class: "d-pin-in" }, dial);
-})();
-
-// ---------- Ekran ----------
+// ---------- Pist görünümü: süre ortada, nokta Devrim pistinde döner ----------
+const lane = $("rLane"), LL = lane.getTotalLength();
+const LAP_KM = 0.4;
+function fmt1(ms) { const t = Math.max(0, Math.floor(ms / 100)), d = t % 10, s = Math.floor(t / 10) % 60, m = Math.floor(t / 600) % 60, h = Math.floor(t / 36000);
+  return (h ? h + ":" + pad(m) : pad(m)) + ":" + pad(s) + "," + d; }
 function lapTimes() { const out = []; let prev = 0; W.laps.forEach(t => { out.push(t - prev); prev = t; }); return out; }
+function kg() { try { return +JSON.parse(localStorage.getItem("st_kg")) || 0; } catch (e) { return 0; } }
 function draw() {
-  const ms = elapsed(), txt = fmt(ms);
-  $("digital").textContent = txt; $("swMini").textContent = txt;
-  document.getElementById("dialDigi").textContent = txt;
-  const sec = ms / 1000;
-  secHand.setAttribute("transform", `rotate(${(sec % 60) * 6} ${C} ${C})`);
-  minHand.setAttribute("transform", `rotate(${(sec / 60 % 30) * 12} ${C} 96)`);
-  // Mavi tur ibresi: o anki turun süresi
-  const lastLap = W.laps.length ? W.laps[W.laps.length - 1] : 0;
-  lapHand.style.display = W.laps.length ? "" : "none";
-  lapHand.setAttribute("transform", `rotate(${((ms - lastLap) / 1000 % 60) * 6} ${C} ${C})`);
-  // Canlı tur satırı
+  const ms = elapsed(), n = W.laps.length, lastLap = n ? W.laps[n - 1] : 0;
+  $("digital").textContent = fmt1(ms);
+  // Turun neresindesin: önceki turların ortalamasına göre (tur yoksa ~2 dk'lık tur varsayılır)
+  const target = n ? lastLap / n : 120000, q = ms ? ((ms - lastLap) / target) % 1 : 0, pt = lane.getPointAtLength(q * LL);
+  $("rDone").setAttribute("stroke-dasharray", `${(q * LL).toFixed(1)} ${LL.toFixed(1)}`);
+  $("rDot").setAttribute("cx", pt.x.toFixed(1)); $("rDot").setAttribute("cy", pt.y.toFixed(1));
+  $("lapLbl").textContent = `${n + 1}. tur, Devrim pisti`;
   const live = $("lapList").firstElementChild;
   if (live && live.dataset.live) live.lastElementChild.textContent = fmt(ms - lastLap);
 }
+function drawStats() {
+  const n = W.laps.length, km = n * LAP_KM, k = kg();
+  $("sKm").innerHTML = km.toFixed(2).replace(".", ",") + "<small>km</small>";
+  const pace = n ? W.laps[n - 1] / 1000 / km : 0;
+  $("sPace").innerHTML = (pace ? `${Math.floor(pace / 60)}:${pad(Math.round(pace % 60))}` : "–") + "<small>/km</small>";
+  $("sKcal").innerHTML = (k ? Math.round(k * km * 1.036) : 0) + "<small>kcal</small>";
+}
+const swap = (on, off) => { $(on).classList.add("on"); $(off).classList.remove("on"); };
 function renderButtons() {
   const ms = elapsed(), r = running();
-  $("swRight").textContent = r ? "Durdur" : ms ? "Devam" : "Başlat";
+  $("swRightTxt").textContent = r ? "Durdur" : ms ? "Devam" : "Başlat";
   $("swRight").className = "sw-btn " + (r ? "stop" : "go");
-  $("swLeft").textContent = r || !ms ? "Tur" : "Sıfırla";
+  r ? swap("icPause", "icPlay") : swap("icPlay", "icPause");
+  const reset = !r && ms;
+  $("swLeftTxt").textContent = reset ? "Sıfırla" : "Tur";
+  reset ? swap("icReset", "icFlag") : swap("icFlag", "icReset");
   $("swLeft").disabled = !r && !ms;
   $("swFinish").hidden = r || !ms;
-  renderLaps();
+  $("swHint").hidden = !!W.laps.length;
+  renderLaps(); drawStats();
 }
 function renderLaps() {
   const ms = elapsed(), lt = lapTimes();
-  if (!ms && !lt.length) { $("lapList").innerHTML = ""; return; }
+  $("lapsH").hidden = !lt.length;
+  if (!lt.length) { $("lapList").innerHTML = ""; return; }
   const min = lt.length > 1 ? Math.min(...lt) : null, max = lt.length > 1 ? Math.max(...lt) : null;
-  const lastLap = W.laps.length ? W.laps[W.laps.length - 1] : 0;
+  const lastLap = W.laps[W.laps.length - 1];
   const rows = [`<li data-live="1"><span>Tur ${lt.length + 1}</span><span>${fmt(ms - lastLap)}</span></li>`];
   for (let i = lt.length - 1; i >= 0; i--) {
     const cls = lt[i] === min ? "best" : lt[i] === max ? "worst" : "";
-    rows.push(`<li class="${cls}"><span>Tur ${i + 1}</span><span>${fmt(lt[i])}</span></li>`);
+    rows.push(`<li class="${cls}"><b>Tur ${i + 1}</b><span>${fmt(lt[i])}</span></li>`);
   }
   $("lapList").innerHTML = rows.join("");
 }
@@ -104,10 +83,10 @@ $("swRight").onclick = () => {
   save(); renderButtons(); kick(); if (navigator.vibrate) navigator.vibrate(15); tick();
 };
 $("swLeft").onclick = () => {
-  if (running()) { W.laps.push(elapsed()); save(); renderLaps(); }
+  if (running()) { W.laps.push(elapsed()); save(); renderButtons(); }
   else if (elapsed()) {
     const b = $("swLeft");
-    if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Emin?"; setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; renderButtons(); } }, 2500); return; }
+    if (!b.dataset.armed) { b.dataset.armed = "1"; $("swLeftTxt").textContent = "Emin?"; setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; renderButtons(); } }, 2500); return; }
     delete b.dataset.armed; W = { acc: 0, start: null, laps: [] }; save(); renderButtons(); draw();
   }
   tick();
@@ -116,14 +95,6 @@ $("swFinish").onclick = () => {
   window.ST.setTime(elapsed() / 1000);
   if (window.ST.goPage) window.ST.goPage(2); else setMode("route");
 };
-
-// Kadran ↔ dijital: kaydırarak geçiş
-const faces = $("faces");
-faces.addEventListener("scroll", () => {
-  const i = Math.round(faces.scrollLeft / faces.clientWidth);
-  [...$("faceDots").children].forEach((d, k) => d.classList.toggle("on", k === i));
-}, { passive: true });
-$("faceDots").onclick = e => { const k = [...$("faceDots").children].indexOf(e.target); if (k >= 0) faces.scrollTo({ left: k * faces.clientWidth, behavior: "smooth" }); };
 
 // ---------- Kronometre / Rota geçişi ----------
 let mode = "watch";

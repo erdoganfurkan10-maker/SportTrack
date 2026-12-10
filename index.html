@@ -21,6 +21,19 @@
 <link rel="stylesheet" href="style.css?v=38">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-gym" viewBox="0 0 24 24"><path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/></symbol>
+  <symbol id="i-run" viewBox="0 0 24 24"><path d="M5 18c4 0 3-6 7-6s3-6 7-6"/><circle cx="5" cy="18" r="1.6"/><circle cx="19" cy="6" r="1.6"/></symbol>
+  <symbol id="i-dist" viewBox="0 0 24 24"><path d="M4 16.5 16.5 4 20 7.5 7.5 20z"/><path d="M8.5 12l2 2M11.5 9l2 2M14.5 6l2 2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.5 2M10 3h4"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21c3.6 0 6-2.6 6-6 0-4-3.5-6-4-10.5-3 2-5.5 5-5.5 8.2-1-.7-1.5-1.8-1.6-3C6 11.5 6 13.3 6 15c0 3.4 2.4 6 6 6z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A7.5 7.5 0 1 1 9.5 4.5a6 6 0 0 0 10 10z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 4h11l-2.2 4L17 12H6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4h4"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></symbol>
+</svg>
 <div id="splash" aria-hidden="true"><div class="splash-box"><img class="splash-icon" src="icons/icon-512.png" alt=""><h1 class="splash-logo">SportTrack<span class="reg">®</span></h1></div></div>
 <header class="top">
   <h1>SportTrack<span class="reg">®</span></h1>
@@ -40,17 +53,25 @@
       <div class="sug cal-sum" id="calSum"></div>
       <div id="calBody"></div>
     </div>
-    <ol class="days wk" id="weekDays"></ol>
+    <figure class="track wk" id="weekTrack">
+      <svg id="trk" viewBox="0 0 320 196" role="img" aria-label="Haftanın pisti"></svg>
+      <figcaption class="tc"><span class="tc-v" id="act">0<small>/7</small></span><span class="tc-l">gün hareket</span></figcaption>
+    </figure>
+    <p class="legend wk" id="weekLegend"><span><i class="lg on"></i>Yapıldı</span><span><i class="lg rest"></i>Dinlenme</span><span><i class="lg"></i>Sırada</span></p>
     <!-- FoodTrack kutucukları: kenarsız renk blokları -->
     <div class="sug wk" id="sumCards">
-      <button class="card" data-go="gym"><span class="cn">Gym</span><span class="cf"><span class="ck" id="wGym">0<small>gün</small></span></span></button>
-      <button class="card" data-go="kayit"><span class="cn">Koşu</span><span class="cf"><span class="ck" id="wRun">0<small>gün</small></span></span></button>
-      <button class="card" data-go="kayit"><span class="cn">Mesafe</span><span class="cf"><span class="ck" id="wKm">0<small>km</small></span><span class="cu">toplam</span></span></button>
-      <button class="card" data-go="kayit"><span class="cn">Pace</span><span class="cf"><span class="ck" id="wPace">–<small>/km</small></span><span class="cu">ortalama</span></span></button>
+      <button class="card" data-go="gym"><span class="cn"><svg class="ico bold"><use href="#i-gym"/></svg>Gym</span><span class="cf"><span class="ck" id="wGym">0<small>gün</small></span></span></button>
+      <button class="card" data-go="kayit"><span class="cn"><svg class="ico bold"><use href="#i-run"/></svg>Koşu</span><span class="cf"><span class="ck" id="wRun">0<small>gün</small></span></span></button>
+      <button class="card" data-go="kayit"><span class="cn"><svg class="ico bold"><use href="#i-dist"/></svg>Mesafe</span><span class="cf"><span class="ck" id="wKm">0<small>km</small></span><span class="cu">toplam</span></span></button>
+      <button class="card" data-go="kayit"><span class="cn"><svg class="ico bold"><use href="#i-clock"/></svg>Pace</span><span class="cf"><span class="ck" id="wPace">–<small>/km</small></span><span class="cu">ortalama</span></span></button>
     </div>
     <p class="muted small" id="demoNote" hidden>Örnek veriyle gösteriliyor (sadece geliştirme yapıtında).</p>
+    <div class="runs-box" id="runsBox" hidden>
+      <div class="runs-h"><h2>Son koşular</h2><small class="muted">yana kaydır</small></div>
+      <div class="carousel" id="runsCar" aria-label="Son koşular"></div>
+    </div>
     <div class="rest wk">
-      <span class="q">Dinlenme günü</span>
+      <span class="q"><svg class="ico"><use href="#i-moon"/></svg>Dinlenme günü</span>
       <div class="sug rest-cards">
         <button class="card sm" data-rest="0"><span class="cn">Bugün</span><span class="cu">dinlenme günü yap</span></button>
         <button class="card sm" data-rest="1"><span class="cn">Dün</span><span class="cu">dinlenme günü yap</span></button>
@@ -90,17 +111,28 @@
     </div>
 
     <div id="runWatch">
-      <div class="faces" id="faces">
-        <div class="face"><svg class="dial" id="dial" viewBox="0 0 300 300" aria-label="Analog kronometre"></svg></div>
-        <div class="face"><div class="digital" id="digital">00:00,00</div></div>
+      <div class="rwrap">
+        <svg class="rtrk" id="rtrk" viewBox="0 0 320 196" aria-hidden="true">
+          <path class="edge" d="M110 187 H210 A89 89 0 0 0 210 9 H110 A89 89 0 0 0 110 187 Z"/><path class="edge" d="M110 169 H210 A71 71 0 0 0 210 27 H110 A71 71 0 0 0 110 169 Z"/>
+          <path class="lane" id="rLane" d="M110 178 H210 A80 80 0 0 0 210 18 H110 A80 80 0 0 0 110 178 Z"/>
+          <path class="done" id="rDone" d="M110 178 H210 A80 80 0 0 0 210 18 H110 A80 80 0 0 0 110 178 Z" stroke-dasharray="0 1000"/>
+          <line class="start" x1="110" y1="169" x2="110" y2="187"/>
+          <circle class="runner" id="rDot" r="7" cx="110" cy="178"/>
+        </svg>
+        <div class="rt"><span class="tm" id="digital">00:00,00</span><small id="lapLbl">1. tur, Devrim pisti</small></div>
       </div>
-      <div class="dots" id="faceDots"><span class="on"></span><span></span></div>
-      <div class="sw-btns">
-        <button class="sw-btn" id="swLeft" disabled>Tur</button>
-        <span class="sw-mini" id="swMini">00:00,00</span>
-        <button class="sw-btn go" id="swRight">Başlat</button>
+      <div class="ctl">
+        <button class="sw-btn ghost" id="swLeft" disabled><span class="swap"><svg class="ico bold on" id="icFlag"><use href="#i-flag"/></svg><svg class="ico bold" id="icReset"><use href="#i-reset"/></svg></span><span id="swLeftTxt">Tur</span></button>
+        <button class="sw-btn go" id="swRight"><span class="swap"><svg class="ico bold on fillp" id="icPlay"><use href="#i-play"/></svg><svg class="ico bold" id="icPause"><use href="#i-pause"/></svg></span><span id="swRightTxt">Başlat</span></button>
       </div>
-      <button class="btn" id="swFinish" hidden>Bitir ve rotayı çiz</button>
+      <div class="stats raised">
+        <div class="st"><span><svg class="ico"><use href="#i-dist"/></svg>Mesafe</span><b id="sKm">0,00<small>km</small></b></div>
+        <div class="st"><span><svg class="ico"><use href="#i-clock"/></svg>Pace</span><b id="sPace">–<small>/km</small></b></div>
+        <div class="st"><span><svg class="ico"><use href="#i-flame"/></svg>Kalori</span><b id="sKcal">0<small>kcal</small></b></div>
+      </div>
+      <p class="muted small sw-hint" id="swHint">Pistte her 400 metrede Tur'a dokun; mesafe turlardan hesaplanır.</p>
+      <button class="btn ibtn" id="swFinish" hidden><svg class="ico bold"><use href="#i-map"/></svg>Bitir ve rotayı çiz</button>
+      <h2 class="laps-h" id="lapsH" hidden>Turlar</h2>
       <ol class="laplist" id="lapList"></ol>
     </div>
 
