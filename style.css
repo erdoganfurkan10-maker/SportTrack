@@ -585,3 +585,32 @@ h2{text-decoration-color:var(--hair-strong)}
 .laplist li{border-bottom:1px solid var(--hair)}
 .laplist li b{font-weight:700}
 @media (prefers-reduced-motion:reduce){.swap>*,.track .seg{transition:none}}
+
+/* Noise dokuları (noiselab): renk değil doku — hepsi maske + palet rengi; kenarlar maskeyle yumuşar, görünür gradyan yok */
+:root{--soft:radial-gradient(closest-side,#000 55%,transparent)}
+/* 1. Tüm uygulamaya film tozu */
+body::after{content:"";position:fixed;inset:0;z-index:1250;pointer-events:none;background:var(--fg);opacity:.07;
+  -webkit-mask:url(tex/dust.webp) center/cover no-repeat;mask:url(tex/dust.webp) center/cover no-repeat}
+/* 2. Açılış: alttan yükselen volt yarım ton */
+#splash{background:var(--bg)}
+#splash::before{content:"";position:absolute;inset:45% 0 0;background:var(--volt);opacity:.6;
+  -webkit-mask-image:url(tex/halftone.webp),linear-gradient(transparent,#000 35%);mask-image:url(tex/halftone.webp),linear-gradient(transparent,#000 35%);
+  -webkit-mask-size:auto 100%,100% 100%;mask-size:auto 100%,100% 100%;-webkit-mask-position:center bottom;mask-position:center bottom;
+  -webkit-mask-repeat:repeat-x,no-repeat;mask-repeat:repeat-x,no-repeat;-webkit-mask-composite:source-in;mask-composite:intersect}
+#splash .splash-box{position:relative}
+.splash-logo{color:var(--fg)}
+/* 3. Haftanın pisti: tribün gibi bulut nokta */
+.track.wk::before,.rwrap::before{content:"";position:absolute;inset:-10% -16px;pointer-events:none;
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:cover,100% 100%;mask-size:cover,100% 100%;-webkit-mask-composite:source-in;mask-composite:intersect}
+.track.wk::before{background:var(--navy-hi);opacity:.9;-webkit-mask-image:url(tex/cloud.webp),var(--soft);mask-image:url(tex/cloud.webp),var(--soft)}
+.track.wk svg{position:relative}
+/* 4. Kronometre: koşarken alttan volt toz yükselir */
+.rwrap::before{background:var(--volt);opacity:.07;transition:opacity .6s var(--ease,ease);-webkit-mask-image:url(tex/rise.webp),var(--soft);mask-image:url(tex/rise.webp),var(--soft)}
+#runWatch:has(#swRight.stop) .rwrap::before{opacity:.2}
+.rwrap .rtrk{position:relative}
+/* 5. Son koşular haritaları: sprey doku */
+.run .map{position:relative}
+.run .map::before{content:"";position:absolute;inset:0;background:var(--navy-hi);opacity:.9;pointer-events:none;
+  -webkit-mask:url(tex/spray.webp) center/cover no-repeat;mask:url(tex/spray.webp) center/cover no-repeat}
+.run .map svg{position:relative}
+@media (prefers-reduced-motion:reduce){.rwrap::before{transition:none}}
