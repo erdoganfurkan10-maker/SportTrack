@@ -356,7 +356,8 @@ function hkWorkouts(e) {
   }
   if (e.types.includes("gym")) {
     const m = hkGymMin();
-    out.push({ t: "gym", d: startOf(m), m, k: Math.round(5 * kgv * m / 60), km: 0 });
+    // Orta yoğunluk, kısa dinlenme ≈ 5 MET (Compendium 02035); Sağlık "aktif" kalori ister → dinlenme (1 MET) düşülür
+    out.push({ t: "gym", d: startOf(m), m, k: Math.round((5 - 1) * kgv * m / 60), km: 0 });
   }
   return out;
 }
