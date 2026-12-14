@@ -32,6 +32,7 @@
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13"/></symbol>
   <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4h4"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/></symbol>
   <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></symbol>
 </svg>
 <div id="splash" aria-hidden="true"><div class="splash-box"><img class="splash-icon" src="icons/icon-512.png" alt=""><h1 class="splash-logo">SportTrack<span class="reg">®</span></h1></div></div>
@@ -85,6 +86,31 @@
     <details class="backup">
       <summary>Ayarlar</summary>
       <label class="box kg">Kilo (kg) · kalori hesabı için<input id="rKg" type="number" inputmode="decimal" value="83"></label>
+    </details>
+    <details class="backup" id="hkBox">
+      <summary>Apple Sağlık</summary>
+      <p class="muted">Koşu ve gym kayıtların "SportTrack Sağlık" kestirmesiyle Sağlık'a, oradan Fitness'a gider. Kestirmeyi bir kez kur, sonra buradan ya da takvimde bir güne dokunup gönder.</p>
+      <label class="box kg">Gym süresi (dk) · Sağlık'a bu süre yazılır<input id="hkGymMin" type="number" inputmode="numeric" value="60"></label>
+      <p class="muted" id="hkCount"></p>
+      <div class="row">
+        <button class="opt" id="hkSendNew">Gönderilmemişleri gönder</button>
+        <button class="opt" id="hkSendAll">Hepsini yeniden gönder</button>
+      </div>
+      <p class="status" id="hkStatus" role="status"></p>
+      <details class="hk-help">
+        <summary>Kestirme nasıl kurulur?</summary>
+        <ol class="hk-steps">
+          <li><b>Kestirmeler</b> uygulamasında <b>+</b>'ya bas, adını tam olarak <b>SportTrack Sağlık</b> yap.</li>
+          <li><b>Girdiden Sözlük Al</b> (Get Dictionary from Input) ekle; girdisi <b>Kestirme Girdisi</b> olsun. Üstte "girdi al" satırı çıkarsa "Girdi yoksa: Devam et" seç.</li>
+          <li><b>Sözlük Değerini Al</b> (Get Dictionary Value) ekle; anahtar: <code>w</code>.</li>
+          <li><b>Her Biri ile Yinele</b> (Repeat with Each) ekle; liste: az önceki <b>Sözlük Değeri</b>.</li>
+          <li>Yinelemenin içine <b>Eğer</b> (If) ekle: <b>Yinele Öğesi</b>'ne dokun → <b>Anahtarın Değerini Al</b> → <code>t</code>; koşul: <b>şuna eşittir</b> <code>kosu</code>.</li>
+          <li><b>Eğer</b>'in içine <b>Antrenman Kaydet</b> (Log Workout) ekle, türü <b>Koşu</b>. Alanları hep <b>Yinele Öğesi</b> → anahtar ile doldur: Tarih <code>d</code>, Süre <code>m</code> (dakika), Kalori <code>k</code> (kcal), Mesafe <code>km</code> (km).</li>
+          <li><b>Değilse</b> kısmına bir <b>Antrenman Kaydet</b> daha ekle, türü <b>Geleneksel Kuvvet Antrenmanı</b>; Tarih <code>d</code>, Süre <code>m</code>, Kalori <code>k</code>.</li>
+          <li>İlk çalıştırmada Sağlık izin sorar: <b>Antrenmanlar</b>, <b>Aktif Enerji</b> ve <b>Yürüme + Koşma Mesafesi</b>'ni aç. Sonradan: Sağlık → Paylaşma → Uygulamalar → Kestirmeler.</li>
+          <li>Test: takvimde bir koşuya dokun → <b>Sağlık'a gönder</b>. Sağlık'ta antrenmanın süresi 0 görünürse bana yaz.</li>
+        </ol>
+      </details>
     </details>
     <details class="backup">
       <summary>Yedek</summary>

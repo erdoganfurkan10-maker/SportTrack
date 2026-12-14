@@ -336,6 +336,54 @@ function renderCal() {
   const car = $("calCar");
   if (car) { const idx = (+today.slice(0, 4) - 2026) * 12 + +today.slice(5, 7) - 1; car.scrollLeft = Math.max(0, idx) * car.clientWidth; }
 }
+// ---------- Apple Sağlık: "SportTrack Sağlık" kestirmesine JSON gönderir ----------
+// Web uygulaması Sağlık'a doğrudan yazamaz; Kestirmeler'in "Antrenman Kaydet" eylemi yazar.
+const HK_NAME = "SportTrack Sağlık";
+const hkGymMin = () => Math.max(5, +$("hkGymMin").value || 60);
+function hkWorkouts(e) {
+  const kgv = +$("rKg").value || 0, out = [];
+  const startOf = min => {
+    // Kaydın saati aynı güne aitse: kayıt saatinden süre kadar önce; değilse 18:00
+    const sv = e.savedAt ? new Date(e.savedAt) : null;
+    if (sv && !isNaN(sv)) { const st = new Date(sv.getTime() - min * 60000);
+      const loc = `${st.getFullYear()}-${pad(st.getMonth() + 1)}-${pad(st.getDate())}`;
+      if (loc === e.date) return `${loc} ${pad(st.getHours())}:${pad(st.getMinutes())}`; }
+    return `${e.date} 18:00`;
+  };
+  if (e.types.includes("kosu")) {
+    const m = Math.max(1, Math.round((e.seconds || 0) / 60));
+    out.push({ t: "kosu", d: startOf(m), m, k: e.kcal || Math.round(kgv * (e.km || 0) * 1.036), km: Math.round((e.km || 0) * 100) / 100 });
+  }
+  if (e.types.includes("gym")) {
+    const m = hkGymMin();
+    out.push({ t: "gym", d: startOf(m), m, k: Math.round(5 * kgv * m / 60), km: 0 });
+  }
+  return out;
+}
+const hkable = e => e.types.includes("kosu") || e.types.includes("gym");
+function hkBtn(e) {
+  return `<button class="hk-btn" data-hk="${e.id}"><svg class="ico bold"><use href="#i-heart"/></svg>${e.hk ? "Sağlık'a gönderildi · tekrar gönder" : "Sağlık'a gönder"}</button>`;
+}
+function hkSend(list) {
+  const w = list.flatMap(hkWorkouts);
+  if (!w.length) { $("hkStatus").textContent = "Gönderilecek kayıt yok."; return; }
+  const now = new Date().toISOString();
+  list.forEach(e => e.hk = now); saveEntries(); hkCount();
+  location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(HK_NAME)}&input=text&text=${encodeURIComponent(JSON.stringify({ w }))}`;
+}
+function hkCount() {
+  const all = entries.filter(hkable), n = all.filter(e => !e.hk).length;
+  $("hkCount").textContent = all.length ? `${all.length} kayıttan ${n} tanesi henüz gönderilmedi.` : "Henüz koşu ya da gym kaydı yok.";
+  $("hkSendNew").disabled = !n;
+}
+$("hkGymMin").value = store.get("st_hk_gym", 60);
+$("hkGymMin").addEventListener("input", () => store.set("st_hk_gym", $("hkGymMin").value));
+$("hkSendNew").onclick = () => hkSend(entries.filter(e => hkable(e) && !e.hk));
+$("hkSendAll").onclick = () => { const b = $("hkSendAll");
+  if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Emin misin? Sağlık'ta çift kayıt olabilir"; setTimeout(() => { delete b.dataset.armed; b.textContent = "Hepsini yeniden gönder"; }, 3000); return; }
+  delete b.dataset.armed; b.textContent = "Hepsini yeniden gönder"; hkSend(entries.filter(hkable)); };
+$("hkBox").addEventListener("toggle", hkCount);
+
 function dayDetail(iso) {
   const list = entries.filter(e => e.date === iso);
   const [y, m, d] = iso.split("-");
@@ -349,14 +397,14 @@ function dayDetail(iso) {
         + st("Pace", e.km && e.seconds ? fmtPace(e.paceSec || e.seconds / e.km) : "–", "/km") + `</div>`
         + (e.laps ? `<p class="det-x">${e.laps} tur pist${e.lapM ? " · " + e.lapM + " m tur" : ""}</p>` : "")
         + (e.kcal ? `<p class="det-x">${e.kcal} kcal</p>` : "")
-        + (e.note ? `<p class="det-x">“${esc(e.note)}”</p>` : "") + `</div>`;
+        + (e.note ? `<p class="det-x">“${esc(e.note)}”</p>` : "") + hkBtn(e) + `</div>`;
     }
     if (e.types.includes("gym")) {
       const g = e.gymSession && window.STGym && window.STGym.detail(e.gymSession);
       h += `<div class="det-card"><b class="det-t">Gym · ${esc(g ? g.name : e.program || "")}</b>`
         + (g ? `<table class="det-tab"><tbody>${g.rows.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</tbody></table>`
              : `<p class="det-x">${e.gymCount ? e.gymCount + " hareket · " : ""}hareket ayrıntısı yok</p>`)
-        + ((g && g.note) || e.note ? `<p class="det-x">“${esc((g && g.note) || e.note)}”</p>` : "") + `</div>`;
+        + ((g && g.note) || e.note ? `<p class="det-x">“${esc((g && g.note) || e.note)}”</p>` : "") + (e.types.includes("kosu") ? "" : hkBtn(e)) + `</div>`;
     }
     if (e.types.includes("dinlenme")) h += `<div class="det-card"><b class="det-t">Dinlenme günü</b><p class="det-x">Spor yok, toparlanma.</p></div>`;
   });
@@ -402,6 +450,8 @@ rMenu.onclick = e => {
 document.addEventListener("click", e => { if (rMenu.classList.contains("open") && !e.target.closest("#rangeMenu")) setMenu(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") setMenu(false); });
 $("calBody").onclick = e => {
+  const hb = e.target.closest("[data-hk]");
+  if (hb) { const en = entries.find(x => x.id === hb.dataset.hk); if (en) { hkSend([en]); hb.lastChild.textContent = "Sağlık'a gönderildi · tekrar gönder"; } return; }
   const nv = e.target.closest("[data-nav]");
   if (nv) { const car = $("calCar"); car.scrollBy({ left: +nv.dataset.nav * car.clientWidth, behavior: "smooth" }); return; }
   const b = e.target.closest(".cd[data-d]"); if (!b) return;

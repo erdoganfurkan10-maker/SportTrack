@@ -614,3 +614,12 @@ body::after{content:"";position:fixed;inset:0;z-index:1250;pointer-events:none;b
   -webkit-mask:url(tex/spray.webp) center/cover no-repeat;mask:url(tex/spray.webp) center/cover no-repeat}
 .run .map svg{position:relative}
 @media (prefers-reduced-motion:reduce){.rwrap::before{transition:none}}
+
+/* Apple Sağlık */
+.hk-btn{appearance:none;font:700 .92rem var(--font);color:var(--fg);background:none;border:var(--edge) solid var(--line);border-radius:var(--r);
+  display:flex;align-items:center;gap:8px;padding:8px 12px;min-height:40px;align-self:flex-start;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hk-btn .ico{color:var(--warn);width:1.1em;height:1.1em}
+.hk-btn:active{opacity:.6}
+.hk-help summary{font-weight:700;cursor:pointer;min-height:36px;color:var(--muted)}
+.hk-steps{margin:8px 0 0;padding-left:1.3em;display:flex;flex-direction:column;gap:8px;font-size:.92rem;line-height:1.4}
+.hk-steps code{font:700 .9em ui-monospace,Menlo,monospace;color:var(--accent);background:var(--surface);padding:1px 5px;border-radius:4px}
